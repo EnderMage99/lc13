@@ -24,5 +24,20 @@
 		return TRUE
 	current_picture = photo.picture
 	current_distortions = found
+	//This proc forces the UI to update for everyone who is reviewing the terminal. So they could see the new data.
+	update_static_data_for_all_viewers()
 	to_chat(user, span_notice("[src] reads [photo]. [length(found)] Distortion\s in frame."))
 	return TRUE
+
+/obj/machinery/computer/distortion_registry/ui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "DistortionRegistry", name)
+		ui.open()
+
+/obj/machinery/computer/distortion_registry/ui_static_data(mob/user)
+	var/list/data = list()
+	//Sending over the current picture and the current distortions to the UI!
+	data["photo"] = current_picture ? icon2base64(current_picture.picture_image) : null
+	data["distortion_count"] = length(current_distortions)
+	return data
