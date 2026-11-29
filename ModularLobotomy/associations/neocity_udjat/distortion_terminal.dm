@@ -1,4 +1,3 @@
-
 /obj/structure/distortionradio
 	name = "Distortion radio"
 	desc = "A radio used by the Udjat to locate distortions. You could sell solidified sins here."
