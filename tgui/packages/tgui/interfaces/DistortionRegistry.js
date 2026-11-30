@@ -1,5 +1,5 @@
 import { useBackend, useLocalState } from '../backend';
-import { Box, Button, Dropdown, Input, LabeledList, NoticeBox, Section, TextArea } from '../components';
+import { Box, Button, Dropdown, Input, LabeledList, NoticeBox, Section, Tabs, TextArea } from '../components';
 import { Window } from '../layouts';
 
 // A list of strings that are used in making the 4 text fields.
@@ -11,6 +11,48 @@ const TEXT_FIELDS = [
 ];
 
 const numbers = count => [...Array(count)].map((_, i) => String(i + 1).padStart(2, '0'));
+
+const pad = (number, size) => String(number).padStart(size, '0');
+
+// This is the page with all of the distortion_file, across all rounds.
+const RegistryArchive = props => {
+  const { data } = useBackend();
+  const archive = data.archive || [];
+  if (!archive.length) {
+    return <NoticeBox>The archive is empty.</NoticeBox>;
+  }
+  return (
+    <>
+      {archive.map(distortion_file => (
+        <Section
+          key={distortion_file.number}
+          title={`File ${pad(distortion_file.number, 4)}`}>
+          {distortion_file.records.map((record, index) => (
+            <Box key={record.entry} mb={2}>
+              <Box bold>{record.name}</Box>
+              <Box>
+                {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(index + 1, 2)}
+              </Box>
+              <Box color="label">
+                Entry {pad(record.entry, 4)} | Round {record.round} | {record.date} | {record.round_time}
+              </Box>
+              <Box color="label" mb={1}>
+                Recorded by {record.character}{record.job ? `, ${record.job}` : ''}
+              </Box>
+              <LabeledList>
+                {TEXT_FIELDS.map(([key, label]) => (
+                  <LabeledList.Item key={key} label={label}>
+                    {record[key]}
+                  </LabeledList.Item>
+                ))}
+              </LabeledList>
+            </Box>
+          ))}
+        </Section>
+      ))}
+    </>
+  );
+};
 
 export const DistortionRegistry = props => {
   const { act, data } = useBackend();
@@ -33,79 +75,99 @@ export const DistortionRegistry = props => {
   // This is to make sure
   const [fields, setFields] = useLocalState(`fields-${picture_ref}`, {});
   const setField = (key, value) => setFields({ ...fields, [key]: value });
+  const [tab, setTab] = useLocalState('tab', 'record');
   return (
     // The window size, and everything within it will be fitted into this size.
     // <Section title="Photograph"> is the section where we show the photograph.
     // If there is no photo, it will instead show the notice box.
     <Window width={760} height={620}>
       <Window.Content scrollable>
-        <Section title="Photograph">
-          {photo ? (
-            <>
-              <Box
-                as="img"
-                // data:image/png;base64 directly translates the base64 string into an image.
-                // Copied from interfaces/EgoPurchaseConsole.js, line 299
-                src={`data:image/png;base64,${photo}`}
-                width="192px"
-                style={{ imageRendering: 'pixelated' }} />
-              <Box mt={1}>
-                {distortion_count} Distortion{distortion_count === 1 ? '' : 's'} in frame.
-              </Box>
-            </>
-          ) : (
-            // What is shown before a photo is given.
-            <NoticeBox>Hand a photograph to the console.</NoticeBox>
-          )}
-        </Section>
-        {!!photo && (
-          // If we have a photo, we show the record section.
-          // This is where the user can input the information about the distortion.
-          <Section title="Record">
-            <LabeledList>
-              <LabeledList.Item label="Designation">
-                <Input
-                  fluid
-                  maxLength={name_length}
-                  value={fields.name || ''}
-                  onInput={(e, value) => setField('name', value)} />
-              </LabeledList.Item>
-              {CODE_FIELDS.map(([key, label, options]) => (
-                // This is where the user can select the code for the distortion
-                // Example: WAW-08-IR-20-02
-                <LabeledList.Item key={key} label={label}>
-                  <Dropdown
-                    width="160px"
-                    options={options}
-                    displayText={fields[key] || '--'}
-                    onSelected={value => setField(key, value.split(' ')[0])} />
-                </LabeledList.Item>
-              ))}
-              <LabeledList.Item label="Code">
-                <Box bold>
-                  {fields.risk || '??'}-{fields.scale || '??'}
-                  {' '}{fields.sin || '??'}-{fields.district || '??'}
-                  -{String(record_number).padStart(2, '0')}
-                </Box>
-              </LabeledList.Item>
-            </LabeledList>
-            {TEXT_FIELDS.map(([key, label]) => (
-              <Box key={key} mt={1}>
-                <Box bold mb={0.5}>{label}</Box>
-                <TextArea
-                  width="100%"
-                  height="64px"
-                  maxLength={text_length}
-                  value={fields[key] || ''}
-                  onInput={(e, value) => setField(key, value)} />
-              </Box>
-            ))}
-            <Button
-              mt={1}
-              icon="save"
-              content="Commit record"
-              onClick={() => act('commit', fields)} />
-          </Section>
+        <Tabs>
+          <Tabs.Tab
+            icon="pen"
+            selected={tab === 'record'}
+            onClick={() => setTab('record')}>
+            New Record
+          </Tabs.Tab>
+          <Tabs.Tab
+            icon="archive"
+            selected={tab === 'archive'}
+            onClick={() => setTab('archive')}>
+            Archive
+          </Tabs.Tab>
+        </Tabs>
+        {tab === 'archive' && <RegistryArchive />}
+        {tab === 'record' && (
+          <>
+            <Section title="Photograph">
+              {photo ? (
+                <>
+                  <Box
+                    as="img"
+                    // data:image/png;base64 directly translates the base64 string into an image.
+                    // Copied from interfaces/EgoPurchaseConsole.js, line 299
+                    src={`data:image/png;base64,${photo}`}
+                    width="192px"
+                    style={{ imageRendering: 'pixelated' }} />
+                  <Box mt={1}>
+                    {distortion_count} Distortion{distortion_count === 1 ? '' : 's'} in frame.
+                  </Box>
+                </>
+              ) : (
+                // What is shown before a photo is given.
+                <NoticeBox>Hand a photograph to the console.</NoticeBox>
+              )}
+            </Section>
+            {!!photo && (
+              // If we have a photo, we show the record section.
+              // This is where the user can input the information about the distortion.
+              <Section title="Record">
+                <LabeledList>
+                  <LabeledList.Item label="Designation">
+                    <Input
+                      fluid
+                      maxLength={name_length}
+                      value={fields.name || ''}
+                      onInput={(e, value) => setField('name', value)} />
+                  </LabeledList.Item>
+                  {CODE_FIELDS.map(([key, label, options]) => (
+                    // This is where the user can select the code for the distortion
+                    // Example: WAW-08-IR-20-02
+                    <LabeledList.Item key={key} label={label}>
+                      <Dropdown
+                        width="160px"
+                        options={options}
+                        displayText={fields[key] || '--'}
+                        onSelected={value => setField(key, value.split(' ')[0])} />
+                    </LabeledList.Item>
+                  ))}
+                  <LabeledList.Item label="Code">
+                    <Box bold>
+                      {fields.risk || '??'}-{fields.scale || '??'}
+                      {' '}{fields.sin || '??'}-{fields.district || '??'}
+                      -{String(record_number).padStart(2, '0')}
+                    </Box>
+                  </LabeledList.Item>
+                </LabeledList>
+                {TEXT_FIELDS.map(([key, label]) => (
+                  <Box key={key} mt={1}>
+                    <Box bold mb={0.5}>{label}</Box>
+                    <TextArea
+                      width="100%"
+                      height="64px"
+                      maxLength={text_length}
+                      value={fields[key] || ''}
+                      onInput={(e, value) => setField(key, value)} />
+                  </Box>
+                ))}
+                <Button
+                  mt={1}
+                  icon="save"
+                  content="Commit record"
+                  onClick={() => act('commit', fields)} />
+              </Section>
+            )}
+          </>
         )}
       </Window.Content>
     </Window>

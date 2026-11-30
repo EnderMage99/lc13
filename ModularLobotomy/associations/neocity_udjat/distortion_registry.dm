@@ -13,6 +13,39 @@
 	var/list/files = list()
 	var/next_file = 1
 	var/next_entry = 1
+	var/save_path = "data/distortion_registry.json"
+	var/archive_loaded = FALSE
+
+/obj/machinery/computer/distortion_registry/Initialize(mapload)
+	. = ..()
+	LoadArchive()
+
+/obj/machinery/computer/distortion_registry/proc/LoadArchive()
+	var/archive_file = file(save_path)
+	if(!fexists(archive_file))
+		archive_loaded = TRUE
+		return
+	// Decodes a json file into list of distortion files, code\controllers\subsystem\persistence.dm used as reference
+	var/list/json = json_decode(file2text(archive_file))
+	if(!islist(json) || !islist(json["files"]))
+		stack_trace("[src] could not read [save_path]. Saving is off so the file is not overwritten.")
+		return
+	// A list of all distortion files
+	files = json["files"]
+	// The number for the next file
+	next_file = json["next_file"]
+	// the entry number the next record will get, counted across the whole archive
+	next_entry = json["next_entry"]
+	archive_loaded = TRUE
+
+/obj/machinery/computer/distortion_registry/proc/SaveArchive()
+	if(!archive_loaded)
+		return
+	// Removes the old archives file, and then writes a new json file to save all of the distortion records.
+	// Looked at code\modules\photography\_pictures.dm for reference.
+	var/archive_file = file(save_path)
+	fdel(archive_file)
+	WRITE_FILE(archive_file, json_encode(list("files" = files, "next_file" = next_file, "next_entry" = next_entry)))
 
 /obj/machinery/computer/distortion_registry/attackby(obj/item/I, mob/living/user, params)
 	if(!istype(I, /obj/item/photo))
@@ -55,6 +88,17 @@
 	data["max_district"] = max_district
 	var/list/target_file = length(current_distortions) ? files["[current_distortions[1]]"] : null
 	data["record_number"] = target_file ? length(target_file["records"]) + 1 : 1
+	// Creates a archive list out of the files list
+	var/list/archive = list()
+	for(var/file_key in files)
+		var/list/distortion_file = files[file_key]
+		var/list/shown_records = list()
+		for(var/list/record in distortion_file["records"])
+			var/list/shown = record.Copy()
+			shown -= "ckey"
+			shown_records += list(shown)
+		archive += list(list("number" = distortion_file["number"], "records" = shown_records))
+	data["archive"] = archive
 	return data
 
 /obj/machinery/computer/distortion_registry/ui_act(action, list/params)
@@ -117,6 +161,7 @@
 	// We add this record to the records list within the distortion_file list.
 	var/list/records = distortion_file["records"]
 	records += list(record)
+	SaveArchive()
 	current_picture = null
 	current_distortions = list()
 	update_static_data_for_all_viewers()
