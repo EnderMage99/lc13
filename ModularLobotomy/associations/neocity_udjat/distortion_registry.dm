@@ -5,6 +5,7 @@
 	icon_keyboard = "udjat_key"
 	resistance_flags = INDESTRUCTIBLE
 	var/datum/picture/current_picture
+	var/current_scribble
 	// This holds a list of paths of the distortions within the current_picture
 	// The reason we are storing paths instead of mobs, is due to distortions
 	// deleting themselves on death. So if someone takes a photo and then the distortion
@@ -70,6 +71,7 @@
 		to_chat(user, span_warning("[src] finds no Distortion in [photo]."))
 		return TRUE
 	current_picture = photo.picture
+	current_scribble = photo.scribble
 	current_distortions = found
 	chosen_distortion = length(found) == 1 ? found[1] : null
 	//This proc forces the UI to update for everyone who is reviewing the terminal. So they could see the new data.
@@ -98,6 +100,17 @@
 	data["record_number"] = target_file ? length(target_file["records"]) + 1 : 1
 	var/list/target_top = target_file ? TopRecord(target_file) : null
 	data["suggested_name"] = target_top?["name"]
+	data["file_number"] = target_file ? target_file["number"] : next_file
+	data["file_records"] = target_file ? OpenRecords(target_file) : 0
+	data["round"] = GLOB.round_id
+	var/archive_count = 0
+	for(var/file_key in files)
+		archive_count += OpenRecords(files[file_key])
+	data["archive_count"] = archive_count
+	data["recorder"] = user.mind?.assigned_role ? "[user.real_name], [user.mind.assigned_role]" : user.real_name
+	data["subject_count"] = current_picture ? length(current_picture.mobs_seen) : 0
+	data["photo_tiles"] = current_picture ? "[current_picture.psize_x / world.icon_size]x[current_picture.psize_y / world.icon_size]" : null
+	data["scribble"] = current_scribble
 	data["chosen"] = chosen_distortion ? current_distortions.Find(chosen_distortion) : null
 	var/list/subjects = list()
 	// If the photo contains more than 1 distortion, we save their icons, and other data about them.
@@ -211,6 +224,13 @@
 			top_score = score
 			top_approvals = record_approvals
 	return top
+
+// Returns the total number of records within a distortion_file
+/obj/machinery/computer/distortion_registry/proc/OpenRecords(list/distortion_file)
+	. = 0
+	for(var/list/record in distortion_file["records"])
+		if(!record["closed"])
+			.++
 
 /obj/machinery/computer/distortion_registry/proc/CanClose(mob/user, list/record)
 	return user.ckey == record["ckey"] || check_rights_for(user.client, R_ADMIN)
@@ -336,6 +356,7 @@
 	records += list(record)
 	SaveArchive()
 	current_picture = null
+	current_scribble = null
 	current_distortions = list()
 	chosen_distortion = null
 	update_static_data_for_all_viewers()

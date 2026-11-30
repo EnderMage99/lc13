@@ -65,4 +65,88 @@
     background-size: auto;
     background-repeat: repeat;
   }
+
+  // Registry panels and parts
+  .UdjatPanel {
+    border: 1px solid rgba(201, 162, 74, 0.45);
+    background-color: rgba(12, 11, 8, 0.92);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+
+  .UdjatTitle {
+    font-size: 1.25em;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    color: #ecc96f;
+  }
+
+  .UdjatSegment {
+    height: 0.6em;
+    border: 1px solid #7c6430;
+  }
+
+  .UdjatSegment--done {
+    background-color: #ecc96f;
+    border-color: #ecc96f;
+    box-shadow: 0 0 6px #c9a24a;
+  }
+
+  .UdjatLabel {
+    color: #c9a24a;
+  }
+
+  .UdjatNote {
+    border-left: 2px solid #c9a24a;
+    padding: 0.3em 0.6em;
+    color: #ecc96f;
+  }
+
+  .UdjatCode {
+    font-family: Consolas, 'Lucida Console', monospace;
+    font-size: 1.4em;
+    letter-spacing: 0.08em;
+    color: #ecc96f;
+  }
+
+  .UdjatOutput {
+    border: 1px dashed #7c6430;
+    color: #c9a24a;
+    text-align: center;
+    padding: 0.2em 0;
+  }
+
+  .UdjatRecord {
+    border: 1px solid #3a3222;
+    border-left: 2px solid #c9a24a;
+    background-color: rgba(201, 162, 74, 0.03);
+    padding: 0.5em 0.7em;
+    margin-bottom: 0.7em;
+  }
+
+  .UdjatRecord--top {
+    border-left-color: #ecc96f;
+    box-shadow: inset 0 0 0 1px rgba(236, 201, 111, 0.25);
+  }
+
+  .UdjatRecord--closed {
+    border-left-color: #db2828;
+    opacity: 0.6;
+  }
+
+  .UdjatMeta {
+    border-bottom: 1px dashed #3a3222;
+    padding-bottom: 0.3em;
+    margin-bottom: 0.5em;
+  }
+
+  .UdjatBadge {
+    background-color: #ecc96f;
+    color: #0a0908;
+    padding: 0 0.4em;
+  }
+
+  .UdjatPhoto {
+    border: 1px solid #7c6430;
+    image-rendering: pixelated;
+  }
 }

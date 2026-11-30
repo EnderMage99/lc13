@@ -1,5 +1,17 @@
 import { useBackend, useLocalState } from '../backend';
-import { Box, Button, Dropdown, Input, LabeledList, NoticeBox, Section, Stack, Tabs, TextArea } from '../components';
+import {
+  Box,
+  Button,
+  Dropdown,
+  Flex,
+  Input,
+  LabeledList,
+  NoticeBox,
+  Section,
+  Stack,
+  Tabs,
+  TextArea,
+} from '../components';
 import { Window } from '../layouts';
 
 // A list of strings that are used in making the 4 text fields.
@@ -19,6 +31,7 @@ const numbers = count => {
 };
 
 const pad = (number, size) => String(number).padStart(size, '0');
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 const fileTitle = distortion_file => `File ${pad(distortion_file.number, 4)}`
   + (distortion_file.name ? ` - ${distortion_file.name}` : '');
@@ -50,17 +63,41 @@ const matchesSearch = (distortion_file, search) => {
 const ArchiveRecord = props => {
   const { act, data } = useBackend();
   const { record, photos } = props;
+  let cardClass = 'UdjatRecord';
+  if (record.closed) {
+    cardClass += ' UdjatRecord--closed';
+  } else if (record.top) {
+    cardClass += ' UdjatRecord--top';
+  }
+  const meta = [
+    ['Record', pad(record.number, 2)],
+    ['Entry', pad(record.entry, 4)],
+    ['Round', record.round],
+    ['Date', record.date],
+    ['Round time', record.round_time],
+  ];
   return (
-    <Box mb={2} style={{ opacity: record.closed ? 0.6 : 1 }}>
+    <Box className={cardClass}>
+      <Box className="UdjatMeta">
+        {meta.map(([label, value]) => (
+          <Box key={label} inline color="label" mr={1.5}>
+            {label} <Box inline className="UdjatLabel">{value}</Box>
+          </Box>
+        ))}
+        {!!record.top && <Box inline className="UdjatBadge" mr={1}>Top record</Box>}
+        {!!data.is_admin && (
+          <Box inline color="label">ckey <Box inline color="average">{record.ckey}</Box></Box>
+        )}
+      </Box>
       <Stack mb={1}>
         {!!photos && (
           <Stack.Item>
             {record.photo ? (
               <Box
                 as="img"
+                className="UdjatPhoto"
                 src={`data:image/png;base64,${record.photo}`}
-                width="96px"
-                style={{ imageRendering: 'pixelated' }} />
+                width="96px" />
             ) : (
               <Box width="96px" py={4} color="label" textAlign="center" style={{ border: '1px dashed' }}>
                 Photo not found
@@ -69,31 +106,28 @@ const ArchiveRecord = props => {
           </Stack.Item>
         )}
         <Stack.Item grow>
-          <Box bold>
-            {record.name}
-            {!!record.top && <Box inline color="good" ml={1}>Top record</Box>}
-          </Box>
-          <Box>
+          <Box className="UdjatTitle">{record.name}</Box>
+          <Box className="UdjatCode">
             {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(record.number, 2)}
           </Box>
           <Box color="label">
-            Entry {pad(record.entry, 4)} | Round {record.round} | {record.date} | {record.round_time}
-            {!!data.is_admin && ` | ckey ${record.ckey}`}
+            Character: <Box inline color="white">{record.character}{record.job ? `, ${record.job}` : ''}</Box>
           </Box>
-          <Box color="label">
-            Recorded by {record.character}{record.job ? `, ${record.job}` : ''}
-          </Box>
+          {!!data.is_admin && <Box color="label">Photo ID {record.photo_id || 'none'}</Box>}
         </Stack.Item>
       </Stack>
-      <LabeledList>
-        {TEXT_FIELDS.map(([key, label]) => (
-          <LabeledList.Item key={key} label={label}>
-            {record[key]}
-          </LabeledList.Item>
-        ))}
-      </LabeledList>
+      {[TEXT_FIELDS.slice(0, 2), TEXT_FIELDS.slice(2, 4)].map((row, rowIndex) => (
+        <Stack key={rowIndex} mb={1}>
+          {row.map(([key, label]) => (
+            <Stack.Item key={key} grow basis={0}>
+              <Box className="UdjatLabel">{label}</Box>
+              <Box style={{ whiteSpace: 'pre-wrap' }}>{record[key]}</Box>
+            </Stack.Item>
+          ))}
+        </Stack>
+      ))}
       {!record.closed && (
-        <Box mt={1}>
+        <Box>
           <Button
             icon="thumbs-up"
             selected={record.my_vote === 1}
@@ -106,16 +140,18 @@ const ArchiveRecord = props => {
             disabled={!record.can_vote}
             content={`Disapprove ${record.disapprovals}`}
             onClick={() => act('vote', { entry: record.entry, value: -1 })} />
+          <Box inline className="UdjatCode" ml={1}>
+            Score {record.approvals - record.disapprovals > 0 ? '+' : ''}{record.approvals - record.disapprovals}
+          </Box>
           <Box inline color="label" ml={1}>
-            Score {record.approvals - record.disapprovals}.
-            {' '}{record.can_vote
+            {record.can_vote
               ? 'One vote per file. Click your vote again to take it back.'
               : 'You cannot vote on your own record.'}
           </Box>
         </Box>
       )}
       {!!record.closed && (
-        <Box color="bad" mt={1}>
+        <Box color="bad">
           Closed by {record.closed.by} in round {record.closed.round}. Hidden from players.
         </Box>
       )}
@@ -137,30 +173,46 @@ const RegistryArchive = props => {
   const { act, data } = useBackend();
   const archive = data.archive || [];
   const [search, setSearch] = useLocalState('archive_search', '');
+  const [sort, setSort] = useLocalState('archive_sort', 'Top rated first');
   if (!archive.length) {
     return <NoticeBox>The archive is empty.</NoticeBox>;
   }
   const shown = archive.filter(distortion_file => matchesSearch(distortion_file, search));
   const current = shown.find(distortion_file => distortion_file.number === data.viewed_file) || shown[0];
+  const sorted = current ? [...current.records].sort((a, b) => (
+    sort === 'Newest first' ? b.entry - a.entry : b.top - a.top || b.entry - a.entry
+  )) : [];
   return (
     <Stack>
-      <Stack.Item width="230px">
-        <Section title="Files">
+      <Stack.Item width="250px">
+        <Section
+          className="UdjatPanel"
+          title="Files"
+          buttons={<Box color="label">{shown.length} shown</Box>}>
           <Input
             fluid
             placeholder="Search names, codes, text"
             value={search}
             onInput={(e, value) => setSearch(value)} />
-          {shown.map(distortion_file => (
-            <Button
-              key={distortion_file.number}
-              fluid
-              mt={0.5}
-              selected={distortion_file === current}
-              onClick={() => act('view_file', { number: distortion_file.number })}>
-              {fileTitle(distortion_file)} ({distortion_file.records.length})
-            </Button>
-          ))}
+          {shown.map(distortion_file => {
+            const closed = distortion_file.records.filter(record => record.closed).length;
+            const open = distortion_file.records.length - closed;
+            return (
+              <Button
+                key={distortion_file.number}
+                fluid
+                mt={0.5}
+                style={{ whiteSpace: 'normal' }}
+                selected={distortion_file === current}
+                onClick={() => act('view_file', { number: distortion_file.number })}>
+                <Box color="label">File {pad(distortion_file.number, 4)}</Box>
+                <Box bold>{distortion_file.name || '(only closed records)'}</Box>
+                <Box color="label">
+                  {plural(open, 'record')}{closed ? `, ${closed} closed` : ''}
+                </Box>
+              </Button>
+            );
+          })}
           {!shown.length && (
             <Box color="label" mt={1}>No file matches that search.</Box>
           )}
@@ -168,21 +220,30 @@ const RegistryArchive = props => {
       </Stack.Item>
       <Stack.Item grow basis={0}>
         {!!current && (
-          <Section title={fileTitle(current)}>
-            {[...current.records]
-              .sort((a, b) => b.top - a.top || b.entry - a.entry)
-              .map(record => (
-                <ArchiveRecord
-                  key={record.entry}
-                  record={record}
-                  photos={current.number === data.viewed_file} />
-              ))}
+          <Section
+            className="UdjatPanel"
+            title={fileTitle(current)}
+            buttons={(
+              <Dropdown
+                width="140px"
+                options={['Top rated first', 'Newest first']}
+                displayText={sort}
+                onSelected={value => setSort(value)} />
+            )}>
+            {sorted.map(record => (
+              <ArchiveRecord
+                key={record.entry}
+                record={record}
+                photos={current.number === data.viewed_file} />
+            ))}
           </Section>
         )}
       </Stack.Item>
     </Stack>
   );
 };
+
+const PART_NAMES = ['photograph', 'name and code', 'visual description', 'behavior', 'taboo', 'handling'];
 
 export const DistortionRegistry = props => {
   const { act, data } = useBackend();
@@ -197,6 +258,14 @@ export const DistortionRegistry = props => {
     record_number,
     chosen,
     suggested_name,
+    file_number,
+    file_records,
+    round,
+    archive_count,
+    recorder,
+    subject_count,
+    photo_tiles,
+    scribble,
   } = data;
   const subjects = data.subjects || [];
   const CODE_FIELDS = [
@@ -208,12 +277,58 @@ export const DistortionRegistry = props => {
   const [fields, setFields] = useLocalState(`fields-${picture_ref}`, {});
   const setField = (key, value) => setFields({ ...fields, [key]: value });
   const [tab, setTab] = useLocalState('tab', 'record');
+  const ready = !!photo && !!chosen;
+  const has = key => !!(fields[key] || '').trim();
+  const parts = [
+    ready,
+    ready && has('name') && has('risk') && has('scale') && has('sin') && has('district'),
+    ready && has('visual'),
+    ready && has('behavior'),
+    ready && has('taboo'),
+    ready && has('handling'),
+  ];
+  const done = parts.filter(Boolean).length;
+  const missing = PART_NAMES.filter((_, index) => !parts[index]);
+  let status = 'Distortion present. No file yet; yours will be the first record.';
+  if (!chosen) {
+    status = 'Several Distortions in frame. Choose which one this record is for.';
+  } else if (file_records) {
+    status = `Distortion present. Its file has ${plural(file_records, 'record')}. Write your own record.`;
+  }
   return (
     // The window size, and everything within it will be fitted into this size.
     // <Section title="Photograph"> is the section where we show the photograph.
     // If there is no photo, it will instead show the notice box.
-    <Window width={760} height={620} theme="udjat">
+    <Window width={860} height={680} theme="udjat">
       <Window.Content scrollable>
+        <Section className="UdjatPanel">
+          <Flex justify="space-between" wrap="wrap">
+            <Flex.Item className="UdjatTitle">{'LCA UDJAT // DISTORTION REGISTRY'}</Flex.Item>
+            <Flex.Item color="label">
+              {`ROUND ${round} // ARCHIVE ${pad(archive_count, 4)} RECORDS`}
+            </Flex.Item>
+          </Flex>
+          {tab === 'record' && (
+            <>
+              <Flex mt={1}>
+                {parts.map((_, index) => (
+                  <Flex.Item
+                    key={index}
+                    grow={1}
+                    basis={0}
+                    mr={index < parts.length - 1 ? 0.5 : 0}
+                    className={index < done ? 'UdjatSegment UdjatSegment--done' : 'UdjatSegment'} />
+                ))}
+              </Flex>
+              <Flex justify="space-between" mt={0.5}>
+                <Flex.Item color="label">{done}/6 parts</Flex.Item>
+                <Flex.Item className="UdjatLabel">
+                  {ready && (missing.length ? `Missing: ${missing.join(', ')}` : 'Ready to commit')}
+                </Flex.Item>
+              </Flex>
+            </>
+          )}
+        </Section>
         <Tabs>
           <Tabs.Tab
             icon="pen"
@@ -230,98 +345,135 @@ export const DistortionRegistry = props => {
         </Tabs>
         {tab === 'archive' && <RegistryArchive />}
         {tab === 'record' && (
-          <>
-            <Section title="Photograph">
-              {photo ? (
-                <>
-                  <Box
-                    as="img"
-                    // data:image/png;base64 directly translates the base64 string into an image.
-                    // Copied from interfaces/EgoPurchaseConsole.js, line 299
-                    src={`data:image/png;base64,${photo}`}
-                    width="192px"
-                    style={{ imageRendering: 'pixelated' }} />
-                  <Box mt={1}>
-                    {distortion_count} Distortion{distortion_count === 1 ? '' : 's'} in frame.
-                  </Box>
-                </>
-              ) : (
-                // What is shown before a photo is given.
-                <NoticeBox>Hand a photograph to the console.</NoticeBox>
-              )}
-            </Section>
-            {subjects.length > 1 && (
-              <Section title="Which Distortion is this record for?">
-                {subjects.map((subject, index) => (
-                  <Button
-                    key={index}
-                    selected={chosen === index + 1}
-                    onClick={() => act('choose', { index: index + 1 })}>
+          <Stack>
+            <Stack.Item width="250px">
+              <Section
+                className="UdjatPanel"
+                title="Photograph"
+                buttons={!!photo_tiles && <Box color="label">{photo_tiles} tiles</Box>}>
+                {photo ? (
+                  <>
                     <Box
                       as="img"
-                      src={`data:image/png;base64,${subject.icon}`}
-                      width="48px"
-                      style={{ imageRendering: 'pixelated', verticalAlign: 'middle' }} />
-                    {' '}Subject {String.fromCharCode(65 + index)}:{' '}
-                    {subject.records
-                      ? `File ${pad(subject.file, 4)}, ${subject.records} record${subject.records === 1 ? '' : 's'}`
-                      : 'No file yet'}
-                    {!!subject.known_as && `, known as ${subject.known_as}`}
-                  </Button>
-                ))}
+                      className="UdjatPhoto"
+                      // data:image/png;base64 directly translates the base64 string into an image.
+                      // Copied from interfaces/EgoPurchaseConsole.js, line 299
+                      src={`data:image/png;base64,${photo}`}
+                      width="100%" />
+                    <LabeledList>
+                      <LabeledList.Item label="Subjects">{subject_count}</LabeledList.Item>
+                      <LabeledList.Item label="Distortion" color="good">
+                        {distortion_count > 1 ? `${distortion_count} present` : 'Present'}
+                      </LabeledList.Item>
+                      <LabeledList.Item label="File">
+                        {!chosen && 'Choose a subject'}
+                        {!!chosen && (file_records
+                          ? `File ${pad(file_number, 4)}, ${plural(file_records, 'record')}`
+                          : 'New file')}
+                      </LabeledList.Item>
+                      <LabeledList.Item label="Back">{scribble || 'Nothing written'}</LabeledList.Item>
+                    </LabeledList>
+                    <Box className="UdjatNote" mt={1}>{status}</Box>
+                  </>
+                ) : (
+                  // What is shown before a photo is given.
+                  <NoticeBox>Hand a photograph to the console.</NoticeBox>
+                )}
               </Section>
-            )}
-            {!!photo && !!chosen && (
-              // If we have a photo, we show the record section.
-              // This is where the user can input the information about the distortion.
-              <Section title="Record">
-                <LabeledList>
-                  <LabeledList.Item label="Designation">
+            </Stack.Item>
+            <Stack.Item grow basis={0}>
+              <Section
+                className="UdjatPanel"
+                title="Record"
+                buttons={ready && (
+                  <Box color="label">File {pad(file_number, 4)}, record {pad(record_number, 2)}</Box>
+                )}>
+                {!photo && (
+                  <Box color="label">Hand a photograph to the console to start a record.</Box>
+                )}
+                {subjects.length > 1 && (
+                  <Box mb={1}>
+                    <Box className="UdjatLabel" mb={0.5}>Which Distortion is this record for?</Box>
+                    {subjects.map((subject, index) => (
+                      <Button
+                        key={index}
+                        selected={chosen === index + 1}
+                        onClick={() => act('choose', { index: index + 1 })}>
+                        <Box
+                          as="img"
+                          src={`data:image/png;base64,${subject.icon}`}
+                          width="48px"
+                          style={{ imageRendering: 'pixelated', verticalAlign: 'middle' }} />
+                        {' '}Subject {String.fromCharCode(65 + index)}:{' '}
+                        {subject.records
+                          ? `File ${pad(subject.file, 4)}, ${plural(subject.records, 'record')}`
+                          : 'No file yet'}
+                        {!!subject.known_as && `, known as ${subject.known_as}`}
+                      </Button>
+                    ))}
+                  </Box>
+                )}
+                {ready && (
+                  // If we have a photo, we show the record section.
+                  // This is where the user can input the information about the distortion.
+                  <>
+                    <Box className="UdjatLabel">Recording as</Box>
+                    <Box mb={1}>{recorder}</Box>
+                    <Box className="UdjatLabel" mb={0.5}>Designation</Box>
                     <Input
                       fluid
                       maxLength={name_length}
                       placeholder={suggested_name ? `Top record calls it: ${suggested_name}` : 'Name the Distortion'}
                       value={fields.name || ''}
                       onInput={(e, value) => setField('name', value)} />
-                  </LabeledList.Item>
-                  {CODE_FIELDS.map(([key, label, options]) => (
-                    // This is where the user can select the code for the distortion
-                    // Example: WAW-08-IR-20-02
-                    <LabeledList.Item key={key} label={label}>
-                      <Dropdown
-                        width="160px"
-                        options={options}
-                        displayText={fields[key] || '--'}
-                        onSelected={value => setField(key, value.split(' ')[0])} />
-                    </LabeledList.Item>
-                  ))}
-                  <LabeledList.Item label="Code">
-                    <Box bold>
+                    <Box className="UdjatCode" my={1}>
                       {fields.risk || '??'}-{fields.scale || '??'}
                       {' '}{fields.sin || '??'}-{fields.district || '??'}
-                      -{String(record_number).padStart(2, '0')}
+                      -{pad(record_number, 2)}
                     </Box>
-                  </LabeledList.Item>
-                </LabeledList>
-                {TEXT_FIELDS.map(([key, label]) => (
-                  <Box key={key} mt={1}>
-                    <Box bold mb={0.5}>{label}</Box>
-                    <TextArea
-                      width="100%"
-                      height="64px"
-                      maxLength={text_length}
-                      value={fields[key] || ''}
-                      onInput={(e, value) => setField(key, value)} />
-                  </Box>
-                ))}
-                <Button
-                  mt={1}
-                  icon="save"
-                  content="Commit record"
-                  onClick={() => act('commit', fields)} />
+                    <Stack>
+                      {CODE_FIELDS.map(([key, label, options]) => (
+                        // This is where the user can select the code for the distortion
+                        // Example: WAW-08-IR-20-02
+                        <Stack.Item key={key} grow basis={0}>
+                          <Box className="UdjatLabel" mb={0.5}>{label}</Box>
+                          <Dropdown
+                            width="100%"
+                            options={options}
+                            displayText={fields[key] || '--'}
+                            onSelected={value => setField(key, value.split(' ')[0])} />
+                        </Stack.Item>
+                      ))}
+                      <Stack.Item grow basis={0}>
+                        <Box className="UdjatLabel" mb={0.5}>Record</Box>
+                        <Box className="UdjatOutput">{pad(record_number, 2)}</Box>
+                      </Stack.Item>
+                    </Stack>
+                    {[TEXT_FIELDS.slice(0, 2), TEXT_FIELDS.slice(2, 4)].map((row, rowIndex) => (
+                      <Stack key={rowIndex} mt={1}>
+                        {row.map(([key, label]) => (
+                          <Stack.Item key={key} grow basis={0}>
+                            <Box className="UdjatLabel" mb={0.5}>{label}</Box>
+                            <TextArea
+                              width="100%"
+                              height="80px"
+                              maxLength={text_length}
+                              value={fields[key] || ''}
+                              onInput={(e, value) => setField(key, value)} />
+                          </Stack.Item>
+                        ))}
+                      </Stack>
+                    ))}
+                    <Button
+                      mt={1}
+                      icon="save"
+                      content="Commit record"
+                      onClick={() => act('commit', fields)} />
+                  </>
+                )}
               </Section>
-            )}
-          </>
+            </Stack.Item>
+          </Stack>
         )}
       </Window.Content>
     </Window>
