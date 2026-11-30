@@ -7,9 +7,12 @@
 	var/datum/picture/current_picture
 	var/list/current_distortions = list()
 	var/name_length = 64
-	var/text_length = 1024
+	var/text_length = 2048
 	var/max_scale = 10
 	var/max_district = 25
+	var/list/files = list()
+	var/next_file = 1
+	var/next_entry = 1
 
 /obj/machinery/computer/distortion_registry/attackby(obj/item/I, mob/living/user, params)
 	if(!istype(I, /obj/item/photo))
@@ -44,21 +47,29 @@
 	//Sending over the current picture and the current distortions to the UI!
 	data["photo"] = current_picture ? icon2base64(current_picture.picture_image) : null
 	data["distortion_count"] = length(current_distortions)
+	data["picture_ref"] = current_picture ? REF(current_picture) : null
+	// We are also sending over the limits here, so we don't have to adjust DistortionRegistry.js directly
+	data["name_length"] = name_length
+	data["text_length"] = text_length
+	data["max_scale"] = max_scale
+	data["max_district"] = max_district
+	var/list/target_file = length(current_distortions) ? files["[current_distortions[1]]"] : null
+	data["record_number"] = target_file ? length(target_file["records"]) + 1 : 1
 	return data
 
 /obj/machinery/computer/distortion_registry/ui_act(action, list/params)
 	. = ..()
 	if(.)
 		return
-	//We check if we pressed the commit button
 	if(action != "commit" || !current_picture)
 		return
+	// record is going to become a associative list, where there will be a KEYs
+	// example: list("name" = "Lantern", "risk" = "WAW", ...)
 	var/list/record = list()
 
-	//We check the
 	for(var/key in list("name", "risk", "scale", "sin", "district", "visual", "behavior", "taboo", "handling"))
 		// This gets the text written within the params, and records it as a text var.
-		// For the name, there is a limit for how long it can be, in order to prevent players from messing up the UI.
+		// There is a limit for how long it can be, in order to prevent players from messing up the UI.
 		var/text = trim(params[key], (key == "name" ? name_length : text_length) + 1)
 		if(!text)
 			to_chat(usr, span_warning("The record is incomplete. Fill in every field."))
@@ -73,8 +84,40 @@
 		return TRUE
 	if(!(record["sin"] in list("IR", "LU", "PI", "GU", "TR", "SU", "IN")))
 		return TRUE
-	// ISINRANGE is proc that just checks if a number is between 2 numbers.
+	// ISINRANGE is macro that just checks if a number is between 2 numbers.
 	if(!ISINRANGE(text2num(record["scale"]), 1, max_scale) || !ISINRANGE(text2num(record["district"]), 1, max_district))
 		return TRUE
-	to_chat(usr, span_notice("Record accepted."))
+	var/record_number = FileRecord(record, usr)
+	to_chat(usr, span_notice("Filed as record [record_number]."))
 	return TRUE
+
+/obj/machinery/computer/distortion_registry/proc/FileRecord(list/record, mob/user)
+	// Records the mob path of the first distortion, like .../distortion/another_day_work as the file key
+	var/file_key = "[current_distortions[1]]"
+	// distortion_file is a list that holds a "number", it's position in all recorded distortions
+	// and it holds a records list, which will hold all of the records made across rounds.
+	var/list/distortion_file = files[file_key]
+	// If the distortion has no file yet, make one with a new number and an empty records list.
+	if(!distortion_file)
+		distortion_file = list("number" = next_file++, "records" = list())
+		files[file_key] = distortion_file
+	// Proc that saves the picture as a PNG and gives it an ID that can be used in the future.
+	// Requires LOG_PICTURES to be on to work but the system will not break without a picture.
+	// This proc is defined in code\modules\photography\_pictures.dm
+	current_picture.log_to_file()
+	// Adds a few more keys to the record
+	record["entry"] = next_entry++
+	record["round"] = GLOB.round_id
+	record["date"] = time2text(world.realtime, "YYYY-MM-DD")
+	record["round_time"] = gameTimestamp("hh:mm", world.time - SSticker.round_start_time)
+	record["character"] = user.real_name
+	record["job"] = user.mind?.assigned_role
+	record["ckey"] = user.ckey
+	record["photo_id"] = current_picture.id
+	// We add this record to the records list within the distortion_file list.
+	var/list/records = distortion_file["records"]
+	records += list(record)
+	current_picture = null
+	current_distortions = list()
+	update_static_data_for_all_viewers()
+	return length(records)
