@@ -12,18 +12,26 @@ const TEXT_FIELDS = [
 
 const numbers = count => [...Array(count)].map((_, i) => String(i + 1).padStart(2, '0'));
 
-const CODE_FIELDS = [
-  ['risk', 'Risk', ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']],
-  ['scale', 'Scale', numbers(10)],
-  ['sin', 'Sin', ['IR Wrath', 'LU Lust', 'PI Sloth', 'GU Gluttony', 'TR Gloom', 'SU Pride', 'IN Envy']],
-  ['district', 'District', numbers(25)],
-];
-
 export const DistortionRegistry = props => {
   const { act, data } = useBackend();
-  const { photo, distortion_count } = data;
+  const {
+    photo,
+    distortion_count,
+    picture_ref,
+    name_length,
+    text_length,
+    max_scale,
+    max_district,
+    record_number,
+  } = data;
+  const CODE_FIELDS = [
+    ['risk', 'Risk', ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']],
+    ['scale', 'Scale', numbers(max_scale)],
+    ['sin', 'Sin', ['IR Wrath', 'LU Lust', 'PI Sloth', 'GU Gluttony', 'TR Gloom', 'SU Pride', 'IN Envy']],
+    ['district', 'District', numbers(max_district)],
+  ];
   // This is to make sure
-  const [fields, setFields] = useLocalState('fields', {});
+  const [fields, setFields] = useLocalState(`fields-${picture_ref}`, {});
   const setField = (key, value) => setFields({ ...fields, [key]: value });
   return (
     // The window size, and everything within it will be fitted into this size.
@@ -58,7 +66,7 @@ export const DistortionRegistry = props => {
               <LabeledList.Item label="Designation">
                 <Input
                   fluid
-                  maxLength={64}
+                  maxLength={name_length}
                   value={fields.name || ''}
                   onInput={(e, value) => setField('name', value)} />
               </LabeledList.Item>
@@ -75,7 +83,9 @@ export const DistortionRegistry = props => {
               ))}
               <LabeledList.Item label="Code">
                 <Box bold>
-                  {fields.risk || '??'}-{fields.scale || '??'} {fields.sin || '??'}-{fields.district || '??'}-??
+                  {fields.risk || '??'}-{fields.scale || '??'}
+                  {' '}{fields.sin || '??'}-{fields.district || '??'}
+                  -{String(record_number).padStart(2, '0')}
                 </Box>
               </LabeledList.Item>
             </LabeledList>
@@ -85,7 +95,7 @@ export const DistortionRegistry = props => {
                 <TextArea
                   width="100%"
                   height="64px"
-                  maxLength={1024}
+                  maxLength={text_length}
                   value={fields[key] || ''}
                   onInput={(e, value) => setField(key, value)} />
               </Box>
