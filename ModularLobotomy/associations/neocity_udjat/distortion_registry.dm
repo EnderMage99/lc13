@@ -5,7 +5,12 @@
 	icon_keyboard = "udjat_key"
 	resistance_flags = INDESTRUCTIBLE
 	var/datum/picture/current_picture
+	// This holds a list of paths of the distortions within the current_picture
+	// The reason we are storing paths instead of mobs, is due to distortions
+	// deleting themselves on death. So if someone takes a photo and then the distortion
+	// is killed, it could cause issues reading their info.
 	var/list/current_distortions = list()
+	var/chosen_distortion
 	var/name_length = 64
 	var/text_length = 2048
 	var/max_scale = 10
@@ -64,6 +69,7 @@
 		return TRUE
 	current_picture = photo.picture
 	current_distortions = found
+	chosen_distortion = length(found) == 1 ? found[1] : null
 	//This proc forces the UI to update for everyone who is reviewing the terminal. So they could see the new data.
 	update_static_data_for_all_viewers()
 	to_chat(user, span_notice("[src] reads [photo]. [length(found)] Distortion\s in frame."))
@@ -86,8 +92,21 @@
 	data["text_length"] = text_length
 	data["max_scale"] = max_scale
 	data["max_district"] = max_district
-	var/list/target_file = length(current_distortions) ? files["[current_distortions[1]]"] : null
+	var/list/target_file = chosen_distortion ? files["[chosen_distortion]"] : null
 	data["record_number"] = target_file ? length(target_file["records"]) + 1 : 1
+	data["chosen"] = chosen_distortion ? current_distortions.Find(chosen_distortion) : null
+	var/list/subjects = list()
+	// If the photo contains more then 1 distortion, we save their icons, and other data about them.
+	if(length(current_distortions) > 1)
+		// We need to use the "as anything", since loops by default skip over paths, due to it using istype().
+		for(var/mob/living/simple_animal/hostile/distortion/distortion_type as anything in current_distortions)
+			var/list/subject_file = files["[distortion_type]"]
+			subjects += list(list(
+				"icon" = icon2base64(icon(initial(distortion_type.icon), initial(distortion_type.icon_state), SOUTH, 1)),
+				"file" = subject_file ? subject_file["number"] : null,
+				"records" = subject_file ? length(subject_file["records"]) : 0,
+			))
+	data["subjects"] = subjects
 	// Creates a archive list out of the files list
 	var/list/archive = list()
 	for(var/file_key in files)
@@ -105,7 +124,16 @@
 	. = ..()
 	if(.)
 		return
-	if(action != "commit" || !current_picture)
+	if(action == "choose")
+		// If we have 2 or more distortions within the photo, we ask the user to pick one
+		// to write the log about.
+		var/index = text2num(params["index"])
+		if(!current_picture || !ISINRANGE(index, 1, length(current_distortions)))
+			return
+		chosen_distortion = current_distortions[index]
+		update_static_data_for_all_viewers()
+		return TRUE
+	if(action != "commit" || !current_picture || !chosen_distortion)
 		return
 	// record is going to become a associative list, where there will be a KEYs
 	// example: list("name" = "Lantern", "risk" = "WAW", ...)
@@ -137,7 +165,7 @@
 
 /obj/machinery/computer/distortion_registry/proc/FileRecord(list/record, mob/user)
 	// Records the mob path of the first distortion, like .../distortion/another_day_work as the file key
-	var/file_key = "[current_distortions[1]]"
+	var/file_key = "[chosen_distortion]"
 	// distortion_file is a list that holds a "number", it's position in all recorded distortions
 	// and it holds a records list, which will hold all of the records made across rounds.
 	var/list/distortion_file = files[file_key]
@@ -164,5 +192,6 @@
 	SaveArchive()
 	current_picture = null
 	current_distortions = list()
+	chosen_distortion = null
 	update_static_data_for_all_viewers()
 	return length(records)
