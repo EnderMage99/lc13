@@ -26,10 +26,13 @@ const RegistryArchive = props => {
       {archive.map(distortion_file => (
         <Section
           key={distortion_file.number}
-          title={`File ${pad(distortion_file.number, 4)}`}>
-          {distortion_file.records.map(record => (
+          title={`File ${pad(distortion_file.number, 4)}${distortion_file.name ? ` - ${distortion_file.name}` : ''}`}>
+          {[...distortion_file.records].sort((a, b) => b.top - a.top || b.entry - a.entry).map(record => (
             <Box key={record.entry} mb={2} style={{ opacity: record.closed ? 0.6 : 1 }}>
-              <Box bold>{record.name}</Box>
+              <Box bold>
+                {record.name}
+                {!!record.top && <Box inline color="good" ml={1}>Top record</Box>}
+              </Box>
               <Box>
                 {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(record.number, 2)}
               </Box>
@@ -103,6 +106,7 @@ export const DistortionRegistry = props => {
     max_district,
     record_number,
     chosen,
+    suggested_name,
   } = data;
   const subjects = data.subjects || [];
   const CODE_FIELDS = [
@@ -173,6 +177,7 @@ export const DistortionRegistry = props => {
                     {subject.records
                       ? `File ${pad(subject.file, 4)}, ${subject.records} record${subject.records === 1 ? '' : 's'}`
                       : 'No file yet'}
+                    {!!subject.known_as && `, known as ${subject.known_as}`}
                   </Button>
                 ))}
               </Section>
@@ -186,6 +191,7 @@ export const DistortionRegistry = props => {
                     <Input
                       fluid
                       maxLength={name_length}
+                      placeholder={suggested_name ? `Top record calls it: ${suggested_name}` : 'Name the Distortion'}
                       value={fields.name || ''}
                       onInput={(e, value) => setField('name', value)} />
                   </LabeledList.Item>

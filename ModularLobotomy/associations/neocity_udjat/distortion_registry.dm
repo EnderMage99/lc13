@@ -94,6 +94,8 @@
 	data["max_district"] = max_district
 	var/list/target_file = chosen_distortion ? files["[chosen_distortion]"] : null
 	data["record_number"] = target_file ? length(target_file["records"]) + 1 : 1
+	var/list/target_top = target_file ? TopRecord(target_file) : null
+	data["suggested_name"] = target_top?["name"]
 	data["chosen"] = chosen_distortion ? current_distortions.Find(chosen_distortion) : null
 	var/list/subjects = list()
 	// If the photo contains more then 1 distortion, we save their icons, and other data about them.
@@ -101,7 +103,10 @@
 		// We need to use the "as anything", since loops by default skip over paths, due to it using istype().
 		for(var/mob/living/simple_animal/hostile/distortion/distortion_type as anything in current_distortions)
 			var/list/subject_file = files["[distortion_type]"]
+			// Use the TopRecord to find the highest rated record for this this distortion, and use it's name for it.
+			var/list/subject_top = subject_file ? TopRecord(subject_file) : null
 			subjects += list(list(
+				"known_as" = subject_top?["name"],
 				"icon" = icon2base64(icon(initial(distortion_type.icon), initial(distortion_type.icon_state), SOUTH, 1)),
 				"file" = subject_file ? subject_file["number"] : null,
 				"records" = subject_file ? length(subject_file["records"]) : 0,
@@ -113,23 +118,13 @@
 	var/list/archive = list()
 	for(var/file_key in files)
 		var/list/distortion_file = files[file_key]
-		// Basicly, every distortion file has a list of votes, that could look like this:
-		// votes = list(
-		// "ckey_1" = list("entry" = 3, "value" = 1),
-		// "ckey_2" = list("entry" = 2, "value" = -1),
-		// "ckey_3" = list("entry" = 3, "value" = 1),
-		// "ckey_4" = list("entry" = 5, "value" = -1))
 		var/list/records = distortion_file["records"]
 		var/list/votes = distortion_file["votes"]
-		var/list/approvals = list()
-		var/list/disapprovals = list()
-		for(var/voter in votes)
-			var/list/vote = votes[voter]
-			if(vote["value"] > 0)
-				approvals["[vote["entry"]]"]++
-			else
-				disapprovals["[vote["entry"]]"]++
+		var/list/counts = CountVotes(distortion_file)
+		var/list/approvals = counts["approvals"]
+		var/list/disapprovals = counts["disapprovals"]
 		var/list/my_vote = votes?[user.ckey]
+		var/list/top = TopRecord(distortion_file)
 		var/list/shown_records = list()
 		for(var/i in 1 to length(records))
 			var/list/record = records[i]
@@ -143,14 +138,53 @@
 			shown["disapprovals"] = disapprovals["[record["entry"]]"] || 0
 			shown["my_vote"] = my_vote && my_vote["entry"] == record["entry"] ? my_vote["value"] : 0
 			shown["can_vote"] = !record["closed"] && record["ckey"] != user.ckey
+			shown["top"] = record == top
 			if(!is_admin)
 				shown -= "ckey"
 			shown_records += list(shown)
 		if(!length(shown_records))
 			continue
-		archive += list(list("number" = distortion_file["number"], "records" = shown_records))
+		archive += list(list("number" = distortion_file["number"], "name" = top?["name"], "records" = shown_records))
 	data["archive"] = archive
 	return data
+
+// Basicly, every distortion file has a list of votes, that could look like this:
+// votes = list(
+// "ckey_1" = list("entry" = 3, "value" = 1),
+// "ckey_2" = list("entry" = 2, "value" = -1),
+// "ckey_3" = list("entry" = 3, "value" = 1),
+// "ckey_4" = list("entry" = 5, "value" = -1))
+/obj/machinery/computer/distortion_registry/proc/CountVotes(list/distortion_file)
+	var/list/votes = distortion_file["votes"]
+	var/list/approvals = list()
+	var/list/disapprovals = list()
+	for(var/voter in votes)
+		var/list/vote = votes[voter]
+		if(vote["value"] > 0)
+			approvals["[vote["entry"]]"]++
+		else
+			disapprovals["[vote["entry"]]"]++
+	return list("approvals" = approvals, "disapprovals" = disapprovals)
+
+// This reports the highest rated Record within a distortion file
+/obj/machinery/computer/distortion_registry/proc/TopRecord(list/distortion_file)
+	var/list/counts = CountVotes(distortion_file)
+	var/list/approvals = counts["approvals"]
+	var/list/disapprovals = counts["disapprovals"]
+	var/list/top
+	var/top_score
+	var/top_approvals
+	for(var/list/record in distortion_file["records"])
+		// If it is closed, don't show it.
+		if(record["closed"])
+			continue
+		var/record_approvals = approvals["[record["entry"]]"] || 0
+		var/score = record_approvals - (disapprovals["[record["entry"]]"] || 0)
+		if(!top || score > top_score || (score == top_score && record_approvals >= top_approvals))
+			top = record
+			top_score = score
+			top_approvals = record_approvals
+	return top
 
 /obj/machinery/computer/distortion_registry/proc/CanClose(mob/user, list/record)
 	return user.ckey == record["ckey"] || check_rights_for(user.client, R_ADMIN)
