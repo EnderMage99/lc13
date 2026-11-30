@@ -16,7 +16,7 @@ const pad = (number, size) => String(number).padStart(size, '0');
 
 // This is the page with all of the distortion_file, across all rounds.
 const RegistryArchive = props => {
-  const { data } = useBackend();
+  const { act, data } = useBackend();
   const archive = data.archive || [];
   if (!archive.length) {
     return <NoticeBox>The archive is empty.</NoticeBox>;
@@ -27,14 +27,15 @@ const RegistryArchive = props => {
         <Section
           key={distortion_file.number}
           title={`File ${pad(distortion_file.number, 4)}`}>
-          {distortion_file.records.map((record, index) => (
-            <Box key={record.entry} mb={2}>
+          {distortion_file.records.map(record => (
+            <Box key={record.entry} mb={2} style={{ opacity: record.closed ? 0.6 : 1 }}>
               <Box bold>{record.name}</Box>
               <Box>
-                {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(index + 1, 2)}
+                {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(record.number, 2)}
               </Box>
               <Box color="label">
                 Entry {pad(record.entry, 4)} | Round {record.round} | {record.date} | {record.round_time}
+                {!!data.is_admin && ` | ckey ${record.ckey}`}
               </Box>
               <Box color="label" mb={1}>
                 Recorded by {record.character}{record.job ? `, ${record.job}` : ''}
@@ -46,6 +47,42 @@ const RegistryArchive = props => {
                   </LabeledList.Item>
                 ))}
               </LabeledList>
+              {!record.closed && (
+                <Box mt={1}>
+                  <Button
+                    icon="thumbs-up"
+                    selected={record.my_vote === 1}
+                    disabled={!record.can_vote}
+                    content={`Approve ${record.approvals}`}
+                    onClick={() => act('vote', { entry: record.entry, value: 1 })} />
+                  <Button
+                    icon="thumbs-down"
+                    selected={record.my_vote === -1}
+                    disabled={!record.can_vote}
+                    content={`Disapprove ${record.disapprovals}`}
+                    onClick={() => act('vote', { entry: record.entry, value: -1 })} />
+                  <Box inline color="label" ml={1}>
+                    Score {record.approvals - record.disapprovals}.
+                    {' '}{record.can_vote
+                      ? 'One vote per file. Click your vote again to take it back.'
+                      : 'You cannot vote on your own record.'}
+                  </Box>
+                </Box>
+              )}
+              {!!record.closed && (
+                <Box color="bad" mt={1}>
+                  Closed by {record.closed.by} in round {record.closed.round}. Hidden from players.
+                </Box>
+              )}
+              {!!record.can_close && (
+                <Button.Confirm
+                  mt={1}
+                  color="bad"
+                  icon="times"
+                  content="Close record"
+                  confirmContent="Players will no longer see it. Close?"
+                  onClick={() => act('close', { entry: record.entry })} />
+              )}
             </Box>
           ))}
         </Section>

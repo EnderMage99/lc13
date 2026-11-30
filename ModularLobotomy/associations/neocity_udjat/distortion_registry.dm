@@ -107,18 +107,69 @@
 				"records" = subject_file ? length(subject_file["records"]) : 0,
 			))
 	data["subjects"] = subjects
+	var/is_admin = check_rights_for(user.client, R_ADMIN)
+	data["is_admin"] = is_admin
 	// Creates a archive list out of the files list
 	var/list/archive = list()
 	for(var/file_key in files)
 		var/list/distortion_file = files[file_key]
+		// Basicly, every distortion file has a list of votes, that could look like this:
+		// votes = list(
+		// "ckey_1" = list("entry" = 3, "value" = 1),
+		// "ckey_2" = list("entry" = 2, "value" = -1),
+		// "ckey_3" = list("entry" = 3, "value" = 1),
+		// "ckey_4" = list("entry" = 5, "value" = -1))
+		var/list/records = distortion_file["records"]
+		var/list/votes = distortion_file["votes"]
+		var/list/approvals = list()
+		var/list/disapprovals = list()
+		for(var/voter in votes)
+			var/list/vote = votes[voter]
+			if(vote["value"] > 0)
+				approvals["[vote["entry"]]"]++
+			else
+				disapprovals["[vote["entry"]]"]++
+		var/list/my_vote = votes?[user.ckey]
 		var/list/shown_records = list()
-		for(var/list/record in distortion_file["records"])
+		for(var/i in 1 to length(records))
+			var/list/record = records[i]
+			//If the record is closed, hide it unless you are an admin.
+			if(record["closed"] && !is_admin)
+				continue
 			var/list/shown = record.Copy()
-			shown -= "ckey"
+			shown["number"] = i
+			shown["can_close"] = !record["closed"] && CanClose(user, record)
+			shown["approvals"] = approvals["[record["entry"]]"] || 0
+			shown["disapprovals"] = disapprovals["[record["entry"]]"] || 0
+			shown["my_vote"] = my_vote && my_vote["entry"] == record["entry"] ? my_vote["value"] : 0
+			shown["can_vote"] = !record["closed"] && record["ckey"] != user.ckey
+			if(!is_admin)
+				shown -= "ckey"
 			shown_records += list(shown)
+		if(!length(shown_records))
+			continue
 		archive += list(list("number" = distortion_file["number"], "records" = shown_records))
 	data["archive"] = archive
 	return data
+
+/obj/machinery/computer/distortion_registry/proc/CanClose(mob/user, list/record)
+	return user.ckey == record["ckey"] || check_rights_for(user.client, R_ADMIN)
+
+// This proc allows us to find to find a find a particular record, by scanning all distortion files.
+/obj/machinery/computer/distortion_registry/proc/FindRecord(entry)
+	for(var/file_key in files)
+		var/list/distortion_file = files[file_key]
+		for(var/list/record in distortion_file["records"])
+			if(record["entry"] == entry)
+				return record
+
+// This proc finds a distortion file, based on the particular record
+/obj/machinery/computer/distortion_registry/proc/FindFile(entry)
+	for(var/file_key in files)
+		var/list/distortion_file = files[file_key]
+		for(var/list/record in distortion_file["records"])
+			if(record["entry"] == entry)
+				return distortion_file
 
 /obj/machinery/computer/distortion_registry/ui_act(action, list/params)
 	. = ..()
@@ -131,6 +182,36 @@
 		if(!current_picture || !ISINRANGE(index, 1, length(current_distortions)))
 			return
 		chosen_distortion = current_distortions[index]
+		update_static_data_for_all_viewers()
+		return TRUE
+	if(action == "close")
+		var/list/closing = FindRecord(text2num(params["entry"]))
+		if(!closing || closing["closed"] || !CanClose(usr, closing))
+			return
+		var/closed_by = usr.ckey == closing["ckey"] ? "its author" : "admin [usr.ckey]"
+		closing["closed"] = list("by" = closed_by, "round" = GLOB.round_id)
+		SaveArchive()
+		update_static_data_for_all_viewers()
+		return TRUE
+	if(action == "vote")
+		// Converts the param's entry and value into vars that can be adjusted here.
+		// Also entry is number of the record, and value is the total rating of the record.
+		var/entry = text2num(params["entry"])
+		var/value = text2num(params["value"])
+		var/list/voting_file = FindFile(entry)
+		var/list/voted_record = FindRecord(entry)
+		if(!voting_file || (value != 1 && value != -1) || voted_record["closed"] || voted_record["ckey"] == usr.ckey)
+			return
+		var/list/votes = voting_file["votes"]
+		if(!votes)
+			votes = list()
+			voting_file["votes"] = votes
+		var/list/current_vote = votes[usr.ckey]
+		if(current_vote && current_vote["entry"] == entry && current_vote["value"] == value)
+			votes -= usr.ckey
+		else
+			votes[usr.ckey] = list("entry" = entry, "value" = value)
+		SaveArchive()
 		update_static_data_for_all_viewers()
 		return TRUE
 	if(action != "commit" || !current_picture || !chosen_distortion)
