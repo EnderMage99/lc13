@@ -243,6 +243,36 @@ const RegistryArchive = props => {
   );
 };
 
+const UdjatEye = props => {
+  const { parts } = props;
+  const partClass = (index, line) => {
+    let name = 'UdjatEye__part';
+    if (line) {
+      name += ' UdjatEye__part--line';
+    }
+    if (parts[index]) {
+      name += ' UdjatEye__part--filled';
+    }
+    return name;
+  };
+  return (
+    <Box className="UdjatEye">
+      <svg className="UdjatEye__rings" viewBox="0 0 112 112">
+        <circle className="UdjatEye__ring UdjatEye__ring--outer" cx="56" cy="56" r="53" />
+        <circle className="UdjatEye__ring UdjatEye__ring--inner" cx="56" cy="56" r="46" />
+      </svg>
+      <svg className="UdjatEye__eye" viewBox="0 0 200 124">
+        <circle className={partClass(0)} cx="99" cy="59" r="20" />
+        <path className={partClass(1)} d="M26 26 Q100 0 176 20 L174 31 Q100 13 30 37 Z" />
+        <path className={partClass(2)} d="M122 42 Q150 46 172 58 Q150 70 122 76 Z" />
+        <path className={partClass(3)} d="M34 62 Q52 49 76 42 L76 76 Q54 72 34 62 Z" />
+        <path className={partClass(4, true)} d="M112 80 Q124 106 146 110 Q164 110 162 96 Q160 88 150 92" />
+        <path className={partClass(5, true)} d="M90 82 L94 118" />
+      </svg>
+    </Box>
+  );
+};
+
 const PART_NAMES = ['photograph', 'name and code', 'visual description', 'behavior', 'taboo', 'handling'];
 
 export const DistortionRegistry = props => {
@@ -302,32 +332,45 @@ export const DistortionRegistry = props => {
     <Window width={860} height={680} theme="udjat">
       <Window.Content scrollable>
         <Section className="UdjatPanel">
-          <Flex justify="space-between" wrap="wrap">
-            <Flex.Item className="UdjatTitle">{'LCA UDJAT // DISTORTION REGISTRY'}</Flex.Item>
-            <Flex.Item color="label">
-              {`ROUND ${round} // ARCHIVE ${pad(archive_count, 4)} RECORDS`}
-            </Flex.Item>
-          </Flex>
-          {tab === 'record' && (
-            <>
-              <Flex mt={1}>
-                {parts.map((_, index) => (
-                  <Flex.Item
-                    key={index}
-                    grow={1}
-                    basis={0}
-                    mr={index < parts.length - 1 ? 0.5 : 0}
-                    className={index < done ? 'UdjatSegment UdjatSegment--done' : 'UdjatSegment'} />
-                ))}
-              </Flex>
-              <Flex justify="space-between" mt={0.5}>
-                <Flex.Item color="label">{done}/6 parts</Flex.Item>
-                <Flex.Item className="UdjatLabel">
-                  {ready && (missing.length ? `Missing: ${missing.join(', ')}` : 'Ready to commit')}
-                </Flex.Item>
-              </Flex>
-            </>
-          )}
+          <Stack align="center">
+            <Stack.Item>
+              <UdjatEye parts={parts} />
+            </Stack.Item>
+            <Stack.Item grow basis={0}>
+              <Box className="UdjatTitle">LCA UDJAT</Box>
+              <Box color="label">
+                {`DISTORTION REGISTRY // ROUND ${round} // ARCHIVE ${pad(archive_count, 4)} RECORDS`}
+              </Box>
+              {tab === 'record' && (
+                <>
+                  <Flex mt={1}>
+                    {parts.map((_, index) => (
+                      <Flex.Item
+                        key={index}
+                        grow={1}
+                        basis={0}
+                        mr={index < parts.length - 1 ? 0.5 : 0}
+                        className={index < done ? 'UdjatSegment UdjatSegment--done' : 'UdjatSegment'} />
+                    ))}
+                  </Flex>
+                  <Box color="label" mt={0.5}>
+                    {'EYE INTEGRITY // '}<Box inline className="UdjatLabel">{done}/6</Box> PARTS
+                  </Box>
+                  <Box color="label">
+                    {ready && missing.length > 0 && (
+                      <>
+                        STILL MISSING:{' '}
+                        <Box inline className="UdjatLabel">{missing.join(', ').toUpperCase()}</Box>
+                      </>
+                    )}
+                    {ready && !missing.length && (
+                      <Box inline className="UdjatLabel">ALL PARTS RECORDED. READY TO COMMIT.</Box>
+                    )}
+                  </Box>
+                </>
+              )}
+            </Stack.Item>
+          </Stack>
         </Section>
         <Tabs>
           <Tabs.Tab
