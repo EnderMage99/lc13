@@ -6,6 +6,10 @@
 	resistance_flags = INDESTRUCTIBLE
 	var/datum/picture/current_picture
 	var/list/current_distortions = list()
+	var/name_length = 64
+	var/text_length = 1024
+	var/max_scale = 10
+	var/max_district = 25
 
 /obj/machinery/computer/distortion_registry/attackby(obj/item/I, mob/living/user, params)
 	if(!istype(I, /obj/item/photo))
@@ -41,3 +45,36 @@
 	data["photo"] = current_picture ? icon2base64(current_picture.picture_image) : null
 	data["distortion_count"] = length(current_distortions)
 	return data
+
+/obj/machinery/computer/distortion_registry/ui_act(action, list/params)
+	. = ..()
+	if(.)
+		return
+	//We check if we pressed the commit button
+	if(action != "commit" || !current_picture)
+		return
+	var/list/record = list()
+
+	//We check the
+	for(var/key in list("name", "risk", "scale", "sin", "district", "visual", "behavior", "taboo", "handling"))
+		// This gets the text written within the params, and records it as a text var.
+		// For the name, there is a limit for how long it can be, in order to prevent players from messing up the UI.
+		var/text = trim(params[key], (key == "name" ? name_length : text_length) + 1)
+		if(!text)
+			to_chat(usr, span_warning("The record is incomplete. Fill in every field."))
+			return TRUE
+		// This checks for prohibited words, since this is going to be persistent across rounds, I am adding this extra check
+		// Used in code\modules\mob\living\living_say.dm, line 104
+		if(CHAT_FILTER_CHECK(text))
+			to_chat(usr, span_warning("The record contains a word prohibited in IC chat."))
+			return TRUE
+		record[key] = text
+	if(!(record["risk"] in list("ZAYIN", "TETH", "HE", "WAW", "ALEPH")))
+		return TRUE
+	if(!(record["sin"] in list("IR", "LU", "PI", "GU", "TR", "SU", "IN")))
+		return TRUE
+	// ISINRANGE is proc that just checks if a number is between 2 numbers.
+	if(!ISINRANGE(text2num(record["scale"]), 1, max_scale) || !ISINRANGE(text2num(record["district"]), 1, max_district))
+		return TRUE
+	to_chat(usr, span_notice("Record accepted."))
+	return TRUE

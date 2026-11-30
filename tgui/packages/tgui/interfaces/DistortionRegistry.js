@@ -1,16 +1,37 @@
-import { useBackend } from '../backend';
-import { Box, NoticeBox, Section } from '../components';
+import { useBackend, useLocalState } from '../backend';
+import { Box, Button, Dropdown, Input, LabeledList, NoticeBox, Section, TextArea } from '../components';
 import { Window } from '../layouts';
 
+// A list of strings that are used in making the 4 text fields.
+const TEXT_FIELDS = [
+  ['visual', 'Visual description'],
+  ['behavior', 'Behavior'],
+  ['taboo', 'Taboo'],
+  ['handling', 'Handling'],
+];
+
+const numbers = count => [...Array(count)].map((_, i) => String(i + 1).padStart(2, '0'));
+
+const CODE_FIELDS = [
+  ['risk', 'Risk', ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']],
+  ['scale', 'Scale', numbers(10)],
+  ['sin', 'Sin', ['IR Wrath', 'LU Lust', 'PI Sloth', 'GU Gluttony', 'TR Gloom', 'SU Pride', 'IN Envy']],
+  ['district', 'District', numbers(25)],
+];
+
 export const DistortionRegistry = props => {
-  const { data } = useBackend();
+  const { act, data } = useBackend();
   const { photo, distortion_count } = data;
+  // This is to make sure
+  const [fields, setFields] = useLocalState('fields', {});
+  const setField = (key, value) => setFields({ ...fields, [key]: value });
   return (
     // The window size, and everything within it will be fitted into this size.
+    // <Section title="Photograph"> is the section where we show the photograph.
+    // If there is no photo, it will instead show the notice box.
     <Window width={760} height={620}>
       <Window.Content scrollable>
         <Section title="Photograph">
-          // This is the section where we show the photograph. If there is no photo, it will instead show the notice box.
           {photo ? (
             <>
               <Box
@@ -29,6 +50,53 @@ export const DistortionRegistry = props => {
             <NoticeBox>Hand a photograph to the console.</NoticeBox>
           )}
         </Section>
+        {!!photo && (
+          // If we have a photo, we show the record section.
+          // This is where the user can input the information about the distortion.
+          <Section title="Record">
+            <LabeledList>
+              <LabeledList.Item label="Designation">
+                <Input
+                  fluid
+                  maxLength={64}
+                  value={fields.name || ''}
+                  onInput={(e, value) => setField('name', value)} />
+              </LabeledList.Item>
+              {CODE_FIELDS.map(([key, label, options]) => (
+                // This is where the user can select the code for the distortion
+                // Example: WAW-08-IR-20-02
+                <LabeledList.Item key={key} label={label}>
+                  <Dropdown
+                    width="160px"
+                    options={options}
+                    displayText={fields[key] || '--'}
+                    onSelected={value => setField(key, value.split(' ')[0])} />
+                </LabeledList.Item>
+              ))}
+              <LabeledList.Item label="Code">
+                <Box bold>
+                  {fields.risk || '??'}-{fields.scale || '??'} {fields.sin || '??'}-{fields.district || '??'}-??
+                </Box>
+              </LabeledList.Item>
+            </LabeledList>
+            {TEXT_FIELDS.map(([key, label]) => (
+              <Box key={key} mt={1}>
+                <Box bold mb={0.5}>{label}</Box>
+                <TextArea
+                  width="100%"
+                  height="64px"
+                  maxLength={1024}
+                  value={fields[key] || ''}
+                  onInput={(e, value) => setField(key, value)} />
+              </Box>
+            ))}
+            <Button
+              mt={1}
+              icon="save"
+              content="Commit record"
+              onClick={() => act('commit', fields)} />
+          </Section>
+        )}
       </Window.Content>
     </Window>
   );
