@@ -1,0 +1,68 @@
+@use 'sass:color';
+@use 'sass:meta';
+
+@use '../colors.scss' with (
+  $primary: #c9a24a,
+  $good: #ecc96f,
+  $label: #8f8366,
+  $fg-map-keys: (),
+  $bg-map-keys: (),
+);
+@use '../base.scss' with (
+  $color-fg: #e9dcb8,
+  $color-bg: #15130f,
+  $color-bg-grad-spread: 4%,
+  $border-radius: 0,
+);
+
+.theme-udjat {
+  // Atomic classes
+  @include meta.load-css('../atomic/color.scss');
+
+  // Components
+  @include meta.load-css('../components/Button.scss', $with: (
+    'color-default': #3e3218,
+    'color-disabled': #2a2620,
+    'color-selected': #a8842f,
+    'color-caution': #be6209,
+    'color-danger': #9d2a20,
+  ));
+  @include meta.load-css('../components/Input.scss', $with: (
+    'border-color': #7c6430,
+    'background-color': #0b0a07,
+  ));
+  @include meta.load-css('../components/TextArea.scss', $with: (
+    'border-color': #7c6430,
+    'background-color': #0b0a07,
+  ));
+  @include meta.load-css('../components/NoticeBox.scss', $with: (
+    'background-color': #5a4416,
+  ));
+  @include meta.load-css('../components/Section.scss', $with: (
+    'title-text-color': #ecc96f,
+    'separator-color': #c9a24a,
+  ));
+  @include meta.load-css('../components/Tabs.scss', $with: (
+    'text-color': rgba(236, 201, 111, 0.55),
+    'text-color-selected': #ecc96f,
+  ));
+  @include meta.load-css('../components/Tooltip.scss', $with: (
+    'background-color': #15130f,
+  ));
+
+  // Layouts
+  @include meta.load-css('../layouts/Layout.scss');
+  @include meta.load-css('../layouts/Window.scss');
+  @include meta.load-css('../layouts/TitleBar.scss', $with: (
+    'background-color': #1a1712,
+    'text-color': rgba(236, 201, 111, 0.85),
+  ));
+
+  .Layout__content {
+    background-image:
+      repeating-linear-gradient(45deg, transparent 0 11px, rgba(201, 162, 74, 0.06) 11px 12px),
+      repeating-linear-gradient(-45deg, transparent 0 11px, rgba(201, 162, 74, 0.06) 11px 12px);
+    background-size: auto;
+    background-repeat: repeat;
+  }
+}

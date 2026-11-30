@@ -48,7 +48,7 @@
 /obj/machinery/computer/distortion_registry/proc/SaveArchive()
 	if(!archive_loaded)
 		return
-	// Removes the old archives file, and then writes a new json file to save all of the distortion records.
+	// Removes the old archive file, and then writes a new json file to save all of the distortion records.
 	// Looked at code\modules\photography\_pictures.dm for reference.
 	var/archive_file = file(save_path)
 	fdel(archive_file)
@@ -100,12 +100,12 @@
 	data["suggested_name"] = target_top?["name"]
 	data["chosen"] = chosen_distortion ? current_distortions.Find(chosen_distortion) : null
 	var/list/subjects = list()
-	// If the photo contains more then 1 distortion, we save their icons, and other data about them.
+	// If the photo contains more than 1 distortion, we save their icons, and other data about them.
 	if(length(current_distortions) > 1)
 		// We need to use the "as anything", since loops by default skip over paths, due to it using istype().
 		for(var/mob/living/simple_animal/hostile/distortion/distortion_type as anything in current_distortions)
 			var/list/subject_file = files["[distortion_type]"]
-			// Use the TopRecord to find the highest rated record for this this distortion, and use it's name for it.
+			// Use the TopRecord to find the highest rated record for this distortion, and use its name for it.
 			var/list/subject_top = subject_file ? TopRecord(subject_file) : null
 			subjects += list(list(
 				"known_as" = subject_top?["name"],
@@ -116,7 +116,7 @@
 	data["subjects"] = subjects
 	var/is_admin = check_rights_for(user.client, R_ADMIN)
 	data["is_admin"] = is_admin
-	// Creates a archive list out of the files list
+	// Creates an archive list out of the files list
 	var/list/archive = list()
 	for(var/file_key in files)
 		var/list/distortion_file = files[file_key]
@@ -155,7 +155,7 @@
 			viewed_file = archive_file
 	if(!viewed_file && length(archive))
 		viewed_file = archive[1]
-	// Once we find the file we are viewing, we find it's record's photo_ids
+	// Once we find the file we are viewing, we find its records' photo_ids
 	// and then use it to show for each record
 	if(viewed_file)
 		data["viewed_file"] = viewed_file["number"]
@@ -166,15 +166,15 @@
 /obj/machinery/computer/distortion_registry/proc/RecordPhoto(photo_id)
 	if(!photo_id)
 		return null
-	// We check if the photo_id is not within out photo cache, if it is not
-	// then we load the picture and save it's icon. This is copied from
-	// code\modules\photography\_pictures.dm, line 86.
+	// We check if the photo_id is not within our photo cache, if it is not
+	// then we load the picture and save its icon. load_picture_from_disk() is from
+	// code\modules\photography\_pictures.dm, line 92.
 	if(!(photo_id in photo_cache))
 		var/datum/picture/loaded = load_picture_from_disk(photo_id)
 		photo_cache[photo_id] = loaded ? icon2base64(loaded.picture_image) : null
 	return photo_cache[photo_id]
 
-// Basicly, every distortion file has a list of votes, that could look like this:
+// Basically, every distortion file has a list of votes, that could look like this:
 // votes = list(
 // "ckey_1" = list("entry" = 3, "value" = 1),
 // "ckey_2" = list("entry" = 2, "value" = -1),
@@ -215,7 +215,7 @@
 /obj/machinery/computer/distortion_registry/proc/CanClose(mob/user, list/record)
 	return user.ckey == record["ckey"] || check_rights_for(user.client, R_ADMIN)
 
-// This proc allows us to find to find a find a particular record, by scanning all distortion files.
+// This proc allows us to find a particular record, by scanning all distortion files.
 /obj/machinery/computer/distortion_registry/proc/FindRecord(entry)
 	for(var/file_key in files)
 		var/list/distortion_file = files[file_key]
@@ -259,7 +259,7 @@
 		return TRUE
 	if(action == "vote")
 		// Converts the param's entry and value into vars that can be adjusted here.
-		// Also entry is number of the record, and value is the total rating of the record.
+		// Also entry is the record's entry number, and value is this player's vote: 1 to approve, -1 to disapprove.
 		var/entry = text2num(params["entry"])
 		var/value = text2num(params["value"])
 		var/list/voting_file = FindFile(entry)
@@ -280,7 +280,7 @@
 		return TRUE
 	if(action != "commit" || !current_picture || !chosen_distortion)
 		return
-	// record is going to become a associative list, where there will be a KEYs
+	// record is going to become an associative list, where every value has a key
 	// example: list("name" = "Lantern", "risk" = "WAW", ...)
 	var/list/record = list()
 
@@ -301,7 +301,7 @@
 		return TRUE
 	if(!(record["sin"] in list("IR", "LU", "PI", "GU", "TR", "SU", "IN")))
 		return TRUE
-	// ISINRANGE is macro that just checks if a number is between 2 numbers.
+	// ISINRANGE is a macro that just checks if a number is between 2 numbers.
 	if(!ISINRANGE(text2num(record["scale"]), 1, max_scale) || !ISINRANGE(text2num(record["district"]), 1, max_district))
 		return TRUE
 	var/record_number = FileRecord(record, usr)
@@ -309,9 +309,9 @@
 	return TRUE
 
 /obj/machinery/computer/distortion_registry/proc/FileRecord(list/record, mob/user)
-	// Records the mob path of the first distortion, like .../distortion/another_day_work as the file key
+	// Records the mob path of the chosen distortion, like .../distortion/another_day_work as the file key
 	var/file_key = "[chosen_distortion]"
-	// distortion_file is a list that holds a "number", it's position in all recorded distortions
+	// distortion_file is a list that holds a "number", its position in all recorded distortions
 	// and it holds a records list, which will hold all of the records made across rounds.
 	var/list/distortion_file = files[file_key]
 	// If the distortion has no file yet, make one with a new number and an empty records list.

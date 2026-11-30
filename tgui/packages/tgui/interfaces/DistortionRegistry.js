@@ -10,7 +10,13 @@ const TEXT_FIELDS = [
   ['handling', 'Handling'],
 ];
 
-const numbers = count => [...Array(count)].map((_, i) => String(i + 1).padStart(2, '0'));
+const numbers = count => {
+  const list = [];
+  for (let i = 1; i <= count; i++) {
+    list.push(String(i).padStart(2, '0'));
+  }
+  return list;
+};
 
 const pad = (number, size) => String(number).padStart(size, '0');
 
@@ -199,7 +205,6 @@ export const DistortionRegistry = props => {
     ['sin', 'Sin', ['IR Wrath', 'LU Lust', 'PI Sloth', 'GU Gluttony', 'TR Gloom', 'SU Pride', 'IN Envy']],
     ['district', 'District', numbers(max_district)],
   ];
-  // This is to make sure
   const [fields, setFields] = useLocalState(`fields-${picture_ref}`, {});
   const setField = (key, value) => setFields({ ...fields, [key]: value });
   const [tab, setTab] = useLocalState('tab', 'record');
@@ -207,7 +212,7 @@ export const DistortionRegistry = props => {
     // The window size, and everything within it will be fitted into this size.
     // <Section title="Photograph"> is the section where we show the photograph.
     // If there is no photo, it will instead show the notice box.
-    <Window width={760} height={620}>
+    <Window width={760} height={620} theme="udjat">
       <Window.Content scrollable>
         <Tabs>
           <Tabs.Tab
