@@ -1,5 +1,5 @@
 import { useBackend, useLocalState } from '../backend';
-import { Box, Button, Dropdown, Input, LabeledList, NoticeBox, Section, Tabs, TextArea } from '../components';
+import { Box, Button, Dropdown, Input, LabeledList, NoticeBox, Section, Stack, Tabs, TextArea } from '../components';
 import { Window } from '../layouts';
 
 // A list of strings that are used in making the 4 text fields.
@@ -14,83 +14,167 @@ const numbers = count => [...Array(count)].map((_, i) => String(i + 1).padStart(
 
 const pad = (number, size) => String(number).padStart(size, '0');
 
+const fileTitle = distortion_file => `File ${pad(distortion_file.number, 4)}`
+  + (distortion_file.name ? ` - ${distortion_file.name}` : '');
+
+// This is a proc that takes all of the text in the distortion_file,
+// and makes it into one long string. Then it checks if the search
+// term can be found inside that long string.
+const matchesSearch = (distortion_file, search) => {
+  if (!search) {
+    return true;
+  }
+  const text = [
+    fileTitle(distortion_file),
+    ...distortion_file.records.map(record => [
+      record.name,
+      `${record.risk}-${record.scale} ${record.sin}-${record.district}`,
+      record.visual,
+      record.behavior,
+      record.taboo,
+      record.handling,
+      record.character,
+      record.ckey,
+      `round ${record.round}`,
+    ].join(' ')),
+  ].join(' ').toLowerCase();
+  return text.includes(search.toLowerCase());
+};
+
+const ArchiveRecord = props => {
+  const { act, data } = useBackend();
+  const { record, photos } = props;
+  return (
+    <Box mb={2} style={{ opacity: record.closed ? 0.6 : 1 }}>
+      <Stack mb={1}>
+        {!!photos && (
+          <Stack.Item>
+            {record.photo ? (
+              <Box
+                as="img"
+                src={`data:image/png;base64,${record.photo}`}
+                width="96px"
+                style={{ imageRendering: 'pixelated' }} />
+            ) : (
+              <Box width="96px" py={4} color="label" textAlign="center" style={{ border: '1px dashed' }}>
+                Photo not found
+              </Box>
+            )}
+          </Stack.Item>
+        )}
+        <Stack.Item grow>
+          <Box bold>
+            {record.name}
+            {!!record.top && <Box inline color="good" ml={1}>Top record</Box>}
+          </Box>
+          <Box>
+            {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(record.number, 2)}
+          </Box>
+          <Box color="label">
+            Entry {pad(record.entry, 4)} | Round {record.round} | {record.date} | {record.round_time}
+            {!!data.is_admin && ` | ckey ${record.ckey}`}
+          </Box>
+          <Box color="label">
+            Recorded by {record.character}{record.job ? `, ${record.job}` : ''}
+          </Box>
+        </Stack.Item>
+      </Stack>
+      <LabeledList>
+        {TEXT_FIELDS.map(([key, label]) => (
+          <LabeledList.Item key={key} label={label}>
+            {record[key]}
+          </LabeledList.Item>
+        ))}
+      </LabeledList>
+      {!record.closed && (
+        <Box mt={1}>
+          <Button
+            icon="thumbs-up"
+            selected={record.my_vote === 1}
+            disabled={!record.can_vote}
+            content={`Approve ${record.approvals}`}
+            onClick={() => act('vote', { entry: record.entry, value: 1 })} />
+          <Button
+            icon="thumbs-down"
+            selected={record.my_vote === -1}
+            disabled={!record.can_vote}
+            content={`Disapprove ${record.disapprovals}`}
+            onClick={() => act('vote', { entry: record.entry, value: -1 })} />
+          <Box inline color="label" ml={1}>
+            Score {record.approvals - record.disapprovals}.
+            {' '}{record.can_vote
+              ? 'One vote per file. Click your vote again to take it back.'
+              : 'You cannot vote on your own record.'}
+          </Box>
+        </Box>
+      )}
+      {!!record.closed && (
+        <Box color="bad" mt={1}>
+          Closed by {record.closed.by} in round {record.closed.round}. Hidden from players.
+        </Box>
+      )}
+      {!!record.can_close && (
+        <Button.Confirm
+          mt={1}
+          color="bad"
+          icon="times"
+          content="Close record"
+          confirmContent="Players will no longer see it. Close?"
+          onClick={() => act('close', { entry: record.entry })} />
+      )}
+    </Box>
+  );
+};
+
 // This is the page with all of the distortion_file, across all rounds.
 const RegistryArchive = props => {
   const { act, data } = useBackend();
   const archive = data.archive || [];
+  const [search, setSearch] = useLocalState('archive_search', '');
   if (!archive.length) {
     return <NoticeBox>The archive is empty.</NoticeBox>;
   }
+  const shown = archive.filter(distortion_file => matchesSearch(distortion_file, search));
+  const current = shown.find(distortion_file => distortion_file.number === data.viewed_file) || shown[0];
   return (
-    <>
-      {archive.map(distortion_file => (
-        <Section
-          key={distortion_file.number}
-          title={`File ${pad(distortion_file.number, 4)}${distortion_file.name ? ` - ${distortion_file.name}` : ''}`}>
-          {[...distortion_file.records].sort((a, b) => b.top - a.top || b.entry - a.entry).map(record => (
-            <Box key={record.entry} mb={2} style={{ opacity: record.closed ? 0.6 : 1 }}>
-              <Box bold>
-                {record.name}
-                {!!record.top && <Box inline color="good" ml={1}>Top record</Box>}
-              </Box>
-              <Box>
-                {record.risk}-{record.scale} {record.sin}-{record.district}-{pad(record.number, 2)}
-              </Box>
-              <Box color="label">
-                Entry {pad(record.entry, 4)} | Round {record.round} | {record.date} | {record.round_time}
-                {!!data.is_admin && ` | ckey ${record.ckey}`}
-              </Box>
-              <Box color="label" mb={1}>
-                Recorded by {record.character}{record.job ? `, ${record.job}` : ''}
-              </Box>
-              <LabeledList>
-                {TEXT_FIELDS.map(([key, label]) => (
-                  <LabeledList.Item key={key} label={label}>
-                    {record[key]}
-                  </LabeledList.Item>
-                ))}
-              </LabeledList>
-              {!record.closed && (
-                <Box mt={1}>
-                  <Button
-                    icon="thumbs-up"
-                    selected={record.my_vote === 1}
-                    disabled={!record.can_vote}
-                    content={`Approve ${record.approvals}`}
-                    onClick={() => act('vote', { entry: record.entry, value: 1 })} />
-                  <Button
-                    icon="thumbs-down"
-                    selected={record.my_vote === -1}
-                    disabled={!record.can_vote}
-                    content={`Disapprove ${record.disapprovals}`}
-                    onClick={() => act('vote', { entry: record.entry, value: -1 })} />
-                  <Box inline color="label" ml={1}>
-                    Score {record.approvals - record.disapprovals}.
-                    {' '}{record.can_vote
-                      ? 'One vote per file. Click your vote again to take it back.'
-                      : 'You cannot vote on your own record.'}
-                  </Box>
-                </Box>
-              )}
-              {!!record.closed && (
-                <Box color="bad" mt={1}>
-                  Closed by {record.closed.by} in round {record.closed.round}. Hidden from players.
-                </Box>
-              )}
-              {!!record.can_close && (
-                <Button.Confirm
-                  mt={1}
-                  color="bad"
-                  icon="times"
-                  content="Close record"
-                  confirmContent="Players will no longer see it. Close?"
-                  onClick={() => act('close', { entry: record.entry })} />
-              )}
-            </Box>
+    <Stack>
+      <Stack.Item width="230px">
+        <Section title="Files">
+          <Input
+            fluid
+            placeholder="Search names, codes, text"
+            value={search}
+            onInput={(e, value) => setSearch(value)} />
+          {shown.map(distortion_file => (
+            <Button
+              key={distortion_file.number}
+              fluid
+              mt={0.5}
+              selected={distortion_file === current}
+              onClick={() => act('view_file', { number: distortion_file.number })}>
+              {fileTitle(distortion_file)} ({distortion_file.records.length})
+            </Button>
           ))}
+          {!shown.length && (
+            <Box color="label" mt={1}>No file matches that search.</Box>
+          )}
         </Section>
-      ))}
-    </>
+      </Stack.Item>
+      <Stack.Item grow basis={0}>
+        {!!current && (
+          <Section title={fileTitle(current)}>
+            {[...current.records]
+              .sort((a, b) => b.top - a.top || b.entry - a.entry)
+              .map(record => (
+                <ArchiveRecord
+                  key={record.entry}
+                  record={record}
+                  photos={current.number === data.viewed_file} />
+              ))}
+          </Section>
+        )}
+      </Stack.Item>
+    </Stack>
   );
 };
 

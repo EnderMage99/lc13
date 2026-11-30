@@ -20,6 +20,8 @@
 	var/next_entry = 1
 	var/save_path = "data/distortion_registry.json"
 	var/archive_loaded = FALSE
+	var/list/viewed_files = list()
+	var/list/photo_cache = list()
 
 /obj/machinery/computer/distortion_registry/Initialize(mapload)
 	. = ..()
@@ -146,7 +148,31 @@
 			continue
 		archive += list(list("number" = distortion_file["number"], "name" = top?["name"], "records" = shown_records))
 	data["archive"] = archive
+	var/list/viewed_file
+	// For every list within the archive, to check which file we are currently viewing
+	for(var/list/archive_file in archive)
+		if(archive_file["number"] == viewed_files[user.ckey])
+			viewed_file = archive_file
+	if(!viewed_file && length(archive))
+		viewed_file = archive[1]
+	// Once we find the file we are viewing, we find it's record's photo_ids
+	// and then use it to show for each record
+	if(viewed_file)
+		data["viewed_file"] = viewed_file["number"]
+		for(var/list/shown in viewed_file["records"])
+			shown["photo"] = RecordPhoto(shown["photo_id"])
 	return data
+
+/obj/machinery/computer/distortion_registry/proc/RecordPhoto(photo_id)
+	if(!photo_id)
+		return null
+	// We check if the photo_id is not within out photo cache, if it is not
+	// then we load the picture and save it's icon. This is copied from
+	// code\modules\photography\_pictures.dm, line 86.
+	if(!(photo_id in photo_cache))
+		var/datum/picture/loaded = load_picture_from_disk(photo_id)
+		photo_cache[photo_id] = loaded ? icon2base64(loaded.picture_image) : null
+	return photo_cache[photo_id]
 
 // Basicly, every distortion file has a list of votes, that could look like this:
 // votes = list(
@@ -209,6 +235,10 @@
 	. = ..()
 	if(.)
 		return
+	if(action == "view_file")
+		viewed_files[usr.ckey] = text2num(params["number"])
+		update_static_data(usr)
+		return TRUE
 	if(action == "choose")
 		// If we have 2 or more distortions within the photo, we ask the user to pick one
 		// to write the log about.
