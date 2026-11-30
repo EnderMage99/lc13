@@ -65,7 +65,9 @@ export const DistortionRegistry = props => {
     max_scale,
     max_district,
     record_number,
+    chosen,
   } = data;
+  const subjects = data.subjects || [];
   const CODE_FIELDS = [
     ['risk', 'Risk', ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH']],
     ['scale', 'Scale', numbers(max_scale)],
@@ -118,7 +120,27 @@ export const DistortionRegistry = props => {
                 <NoticeBox>Hand a photograph to the console.</NoticeBox>
               )}
             </Section>
-            {!!photo && (
+            {subjects.length > 1 && (
+              <Section title="Which Distortion is this record for?">
+                {subjects.map((subject, index) => (
+                  <Button
+                    key={index}
+                    selected={chosen === index + 1}
+                    onClick={() => act('choose', { index: index + 1 })}>
+                    <Box
+                      as="img"
+                      src={`data:image/png;base64,${subject.icon}`}
+                      width="48px"
+                      style={{ imageRendering: 'pixelated', verticalAlign: 'middle' }} />
+                    {' '}Subject {String.fromCharCode(65 + index)}:{' '}
+                    {subject.records
+                      ? `File ${pad(subject.file, 4)}, ${subject.records} record${subject.records === 1 ? '' : 's'}`
+                      : 'No file yet'}
+                  </Button>
+                ))}
+              </Section>
+            )}
+            {!!photo && !!chosen && (
               // If we have a photo, we show the record section.
               // This is where the user can input the information about the distortion.
               <Section title="Record">
