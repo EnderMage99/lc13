@@ -9,6 +9,7 @@
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/OnFixtureDeleted(datum/source)
 	SIGNAL_HANDLER
+	UnregisterSignal(source, COMSIG_PARENT_QDELETING)
 	fixtures -= source
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/SetFixtureLit(obj/machinery/light/fixture, lit)
@@ -27,7 +28,6 @@
 	for(var/obj/machinery/light/fixture in fixtures)
 		fixture.no_emergency = fixtures[fixture]
 		SetFixtureLit(fixture, TRUE)
-	fixtures.Cut()
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/DimLamps(turf/T)
 	for(var/obj/structure/lamp in T)
@@ -42,10 +42,17 @@
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/OnLampDeleted(datum/source)
 	SIGNAL_HANDLER
+	UnregisterSignal(source, COMSIG_PARENT_QDELETING)
 	lamps -= source
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/RelightLamps()
 	for(var/obj/structure/lamp in lamps)
 		lamp.set_light_on(TRUE)
 		lamp.update_light()
-	lamps.Cut()
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/UnregisterAll()
+	for(var/obj/machinery/light/fixture in fixtures)
+		OnFixtureDeleted(fixture)
+	for(var/obj/structure/lamp in lamps)
+		OnLampDeleted(lamp)
+	return ..()
