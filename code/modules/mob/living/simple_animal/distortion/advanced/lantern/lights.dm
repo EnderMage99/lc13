@@ -1,0 +1,51 @@
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/TrackFixtures(turf/T)
+	for(var/obj/machinery/light/fixture in T)
+		if(fixture in fixtures)
+			continue
+		fixtures[fixture] = fixture.no_emergency
+		fixture.no_emergency = TRUE
+		RegisterSignal(fixture, COMSIG_PARENT_QDELETING, PROC_REF(OnFixtureDeleted))
+		SetFixtureLit(fixture, FALSE)
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/OnFixtureDeleted(datum/source)
+	SIGNAL_HANDLER
+	fixtures -= source
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/SetFixtureLit(obj/machinery/light/fixture, lit)
+	if(QDELETED(fixture))
+		return
+	fixture.on = lit && fixture.has_power()
+	fixture.update(FALSE)
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/FlickerFixtures()
+	for(var/i in 1 to min(flicker_count, length(fixtures)))
+		var/obj/machinery/light/fixture = pick(fixtures)
+		SetFixtureLit(fixture, TRUE)
+		addtimer(CALLBACK(src, PROC_REF(SetFixtureLit), fixture, FALSE), rand(flicker_time_min, flicker_time_max))
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/RelightFixtures()
+	for(var/obj/machinery/light/fixture in fixtures)
+		fixture.no_emergency = fixtures[fixture]
+		SetFixtureLit(fixture, TRUE)
+	fixtures.Cut()
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/DimLamps(turf/T)
+	for(var/obj/structure/lamp in T)
+		if(!istype(lamp, /obj/structure/fluff/street_light) && !istype(lamp, /obj/structure/city_prop/lamppost))
+			continue
+		if(lamp in lamps)
+			continue
+		lamp.set_light_on(FALSE)
+		lamp.update_light()
+		lamps += lamp
+		RegisterSignal(lamp, COMSIG_PARENT_QDELETING, PROC_REF(OnLampDeleted))
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/OnLampDeleted(datum/source)
+	SIGNAL_HANDLER
+	lamps -= source
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/RelightLamps()
+	for(var/obj/structure/lamp in lamps)
+		lamp.set_light_on(TRUE)
+		lamp.update_light()
+	lamps.Cut()
