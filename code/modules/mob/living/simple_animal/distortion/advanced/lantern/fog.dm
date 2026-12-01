@@ -36,7 +36,7 @@
 		DimLamps(T)
 		UpdateEdges(T)
 
-//This checks turfs in a 3x3 area, causes them to updated their edge decals
+//This checks turfs in a + shaped area, causes them to updated their edge decals
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateEdges(turf/center)
 	UpdateEdge(center)
 	for(var/dir in GLOB.cardinals)
@@ -47,23 +47,31 @@
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateEdge(turf/T)
 	if(!T)
 		return
+	//We don't want duplicate lantern_fog_edge's, so we remove the old ones.
 	for(var/obj/effect/lantern_fog_edge/old_edge in T)
 		qdel(old_edge)
 	if(isclosedturf(T) || (locate(/obj/effect/lantern_fog) in T))
 		return
 	var/sides = NONE
+	//This finds all of the cardinal directions which have the /obj/effect/lantern_fog
+	//If they do, then add their dir to sides. This could make it look like this:
+	//sides = NORTH | EAST
 	for(var/dir in GLOB.cardinals)
 		var/turf/next = get_step(T, dir)
 		if(next && (locate(/obj/effect/lantern_fog) in next))
 			sides |= dir
 	if(!sides)
 		return
-	//
 	for(var/corner in GLOB.diagonals)
+		//This checks if sides contain the corners directions.
+		//Since corners are made out of 2 dirs like NORTH and EAST,
+		//if they match it means there are 2 fog effects next to us
 		if((sides & corner) == corner)
 			AddEdge(T, corner)
+			// This will just remove the 2 corner directions from sides,
+			// in order to make sure that this loop, and the next loop don't add a new edge for them as well.
 			sides &= ~corner
-	//This adds the decals to the 4 cardinal directions around the tile.
+	//This adds a straight edge only for each side that still has fog after the corners took theirs.
 	for(var/side in GLOB.cardinals)
 		if(sides & side)
 			AddEdge(T, side)
