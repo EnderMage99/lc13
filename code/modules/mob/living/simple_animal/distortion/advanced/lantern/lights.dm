@@ -55,4 +55,6 @@
 		OnFixtureDeleted(fixture)
 	for(var/obj/structure/lamp in lamps)
 		OnLampDeleted(lamp)
+	if(hunted)
+		OnHuntedDeleted(hunted)
 	return ..()

@@ -27,7 +27,6 @@
 	move_to_delay = 4
 	var/hidden = FALSE
 	var/datum/dam_coeff/base_resistances
-	var/list/stage_move_delay = list(4, 4, 3.5, 3)
 	var/list/fixtures = list()
 	var/flicker_interval = 10 SECONDS
 	var/flicker_count = 3
@@ -35,6 +34,33 @@
 	var/flicker_time_max = 1.5 SECONDS
 	var/list/lamps = list()
 	var/growth_max = 25
+	var/pulse_interval = 2 SECONDS
+	var/burn_range = 5
+	var/burn_white = 30
+	var/burn_white_falloff = 4.5
+	var/burn_fire = 3
+	var/burn_fire_falloff = 0.45
+	var/burn_look_away = 0.5
+	var/list/awareness = list()
+	var/awareness_max = 100
+	var/awareness_dark = 0.1
+	var/awareness_gain = 10
+	var/awareness_decay = 10
+	var/eye_stages = 6
+	var/mob/living/carbon/human/hunted
+	var/chasing = FALSE
+	var/chase_windup = 3.7 SECONDS
+	var/chase_duration = 68.5 SECONDS
+	var/chase_timer
+	var/chase_music = 'sound/distortions/lantern_chase.ogg'
+	var/chase_volume = 50
+	var/chase_channel
+	var/fog_escape_time = 6 SECONDS
+	var/follow_time = 3 SECONDS
+	var/chase_speed_ratio = 1.4
+	var/follow_distance = 15
+	var/follow_timer
+	var/obj/effect/temp_visual/lantern_follow/follow_warning
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/Initialize(mapload)
 	. = ..()
@@ -45,10 +71,12 @@
 	UpdateFog()
 	LimitGrowth()
 	addtimer(CALLBACK(src, PROC_REF(FlickerFixtures)), flicker_interval, TIMER_LOOP)
+	addtimer(CALLBACK(src, PROC_REF(Pulse)), pulse_interval, TIMER_LOOP)
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/Teardown()
 	RelightLamps()
 	RelightFixtures()
+	ClearEyes()
 	return ..()
 
 // I don't really want him to start hunting while the territory is too small, so we are going to hide him until it is large enough
@@ -82,7 +110,6 @@
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/OnStageChange(old_stage, new_stage)
 	if(hidden && new_stage >= gimmick_stage)
 		Reveal()
-	ChangeMoveToDelay(stage_move_delay[min(new_stage + 1, length(stage_move_delay))])
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/LimitGrowth()
 	territory.growth_rate = min(territory_growth_rate, growth_max * sqrt(max(1, territory.Size())))
@@ -96,9 +123,16 @@
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/CanAttack(atom/the_target)
 	if(hidden)
 		return FALSE
+	if(hunted && (the_target != hunted || !chasing))
+		return FALSE
 	if(territory && !territory.Contains(get_turf(the_target)))
 		return FALSE
 	return ..()
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/ListTargets(max_range = vision_range)
+	. = ..()
+	if(chasing && hunted)
+		. |= hunted
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/AttackingTarget(atom/attacked_target)
 	return FALSE

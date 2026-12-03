@@ -91,16 +91,18 @@
 		Smother(emitter)
 	TrackFixtures(T)
 	DimLamps(T)
-	FogWater(T)
+	FogGaps(T)
 
-//Since we don't want to leave large gaps within the territory, we place the fog around the water.
-/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/FogWater(turf/T)
+//Since we don't want to leave large gaps within the territory, we place the fog around the water, and over walls you can see through.
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/FogGaps(turf/T)
 	for(var/dir in GLOB.cardinals)
-		var/turf/open/water/water = get_step(T, dir)
-		if(!istype(water) || (locate(/obj/effect/lantern_fog) in water))
+		var/turf/gap = get_step(T, dir)
+		if(!gap || (locate(/obj/effect/lantern_fog) in gap))
 			continue
-		Own(new /obj/effect/lantern_fog(water))
-		UpdateEdges(water)
+		if(!istype(gap, /turf/open/water) && !(isclosedturf(gap) && !gap.opacity))
+			continue
+		Own(new /obj/effect/lantern_fog(gap))
+		UpdateEdges(gap)
 
 //Placed over the obj/effect/light_emitter/emitter, to hid the daylight.
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/Smother(obj/effect/light_emitter/emitter)
