@@ -33,8 +33,47 @@
 	var/feedback_delay = 0.2 SECONDS
 	var/ring_cooldown = 0
 	var/ring_cooldown_time = 4 SECONDS
+	var/list/song_lines = list(
+		"Whole Again" = list(
+			"Every cut the City gave you,",
+			"every bruise along the way,",
+			"one green drop for those who %WORD%,",
+			"K Corp washes it away.",
+		),
+		"Like Nothing Happened" = list(
+			"Back to how you were this morning,",
+			"no more pain and no more %WORD%,",
+			"K Corp turns the clock back for you,",
+			"like it never was at all.",
+		),
+		"Precious to Us" = list(
+			"Rest your head, the night is over,",
+			"K Corp keeps the morning bright,",
+			"every life is %WORD% to us,",
+			"so sleep easy, sleep tonight.",
+		),
+	)
+	var/list/song_words = list(
+		"Whole Again" = list("pay", "borrow", "sell", "beg", "steal"),
+		"Like Nothing Happened" = list("anger", "questions", "memories", "proof", "voice"),
+		"Precious to Us" = list("billed", "owed", "priced", "rented", "numbered"),
+	)
+	var/list/song_word = list()
+	var/blank_marker = "%WORD%"
+	var/censor_mark = "*BEEP*"
+	var/line_delay = 5 SECONDS
+	var/broadcasting = FALSE
+	var/next_broadcast = 0
+	var/list/broadcast_intervals = list(3 MINUTES, 2.5 MINUTES, 2 MINUTES, 1.5 MINUTES)
 
 // GENERIC PROCS SECTION, START
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/Initialize(mapload)
+	. = ..()
+	if(. == INITIALIZE_HINT_QDEL)
+		return
+	RollSongWords()
+	next_broadcast = world.time + BroadcastInterval()
+
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Life()
 	. = ..()
 	if(!.)
@@ -42,6 +81,7 @@
 	RestoreRadios()
 	MuteRadios()
 	SeekTongue()
+	CheckBroadcast()
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Move()
 	if(!can_act)
@@ -229,6 +269,57 @@
 	return TRUE
 
 // COMBAT SECTION, END
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RollSongWords()
+	for(var/title in song_lines)
+		song_word[title] = pick(song_words[title])
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/CensoredLine(line)
+	return replacetext(line, blank_marker, censor_mark)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/BroadcastInterval()
+	return broadcast_intervals[territory.stage + 1]
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/CheckBroadcast()
+	if(broadcasting)
+		return
+	if(next_broadcast > world.time)
+		return
+	next_broadcast = world.time + BroadcastInterval()
+	INVOKE_ASYNC(src, PROC_REF(Broadcast))
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Broadcast()
+	broadcasting = TRUE
+	var/title = pick(song_lines)
+	for(var/mob/living/carbon/human/H as anything in RadioListeners())
+		to_chat(H, span_notice("Your radio crackles. An old ad comes through, one that stopped airing years ago."))
+	SendRadioLine("\[K Corp - edited for broadcast\] [title]")
+	for(var/line in song_lines[title])
+		SLEEP_CHECK_DEATH(line_delay)
+		SendRadioLine(CensoredLine(line))
+	broadcasting = FALSE
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RadioListeners()
+	var/list/listeners = list()
+	for(var/mob/living/carbon/human/H as anything in GLOB.human_list)
+		var/turf/T = get_turf(H)
+		if(!T || T.z != z)
+			continue
+		if(!HasWorkingRadio(H))
+			continue
+		listeners += H
+	return listeners
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/HasWorkingRadio(mob/living/carbon/human/H)
+	for(var/obj/item/radio/R as anything in H.get_all_contents_type(/obj/item/radio))
+		if(R.on && R.listening)
+			return TRUE
+	return FALSE
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SendRadioLine(message)
+	var/rendered = "<span class='radio'><span class='name'>\[Public Radio Channel\] [initial(name)]</span> <span class='message'>[say_mod(message)], \"[message]\"</span></span>"
+	for(var/mob/living/carbon/human/H as anything in RadioListeners())
+		to_chat(H, rendered)
 
 /obj/projectile/aphonia_disk
 	name = "sound disk"
