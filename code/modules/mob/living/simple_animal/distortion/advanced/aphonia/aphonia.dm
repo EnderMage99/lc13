@@ -19,7 +19,34 @@
 	territory_stages = list(100, 350)
 	territory_growth_interval = 30 SECONDS
 	sin_reward = /obj/item/solidified_sin/envy
+	ranged = TRUE
+	ranged_cooldown_time = 2 SECONDS
 	var/list/muted_radios = list()
+	var/list/taken_names = list()
+	var/tongue_windup = 2 SECONDS
+	var/disk_telegraph = 0.3 SECONDS
+	var/large_telegraph = 1.5 SECONDS
+	var/shots_fired = 0
+	var/feedback_every = 5
+	var/feedback_disks = 8
+	var/feedback_spread = 40
+	var/feedback_delay = 0.2 SECONDS
+	var/ring_cooldown = 0
+	var/ring_cooldown_time = 4 SECONDS
+
+// GENERIC PROCS SECTION, START
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/Life()
+	. = ..()
+	if(!.)
+		return
+	RestoreRadios()
+	MuteRadios()
+	SeekTongue()
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/Move()
+	if(!can_act)
+		return FALSE
+	return ..()
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/death(gibbed)
 	. = ..()
@@ -29,15 +56,86 @@
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Teardown()
 	for(var/obj/item/radio/R as anything in muted_radios)
 		UnmuteRadio(R)
+	for(var/obj/item/organ/tongue/T in contents)
+		T.forceMove(get_turf(src))
 	return ..()
 
-/mob/living/simple_animal/hostile/distortion/advanced/aphonia/Life()
+// This makes it so if the target doesn't have a tongue, it will not target even if they don't share a faction.
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/CanAttack(atom/the_target)
 	. = ..()
 	if(!.)
 		return
-	RestoreRadios()
-	MuteRadios()
+	if(!isliving(the_target))
+		return
+	if(the_target in provoked_by)
+		return
+	if(!iscarbon(the_target))
+		return FALSE
+	var/mob/living/carbon/C = the_target
+	if(C.getorganslot(ORGAN_SLOT_TONGUE))
+		return
+	return FALSE
 
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/PostDamageReaction(damage_amount, damage_type, source, attack_type)
+	. = ..()
+	Provoke(source)
+
+// GENERIC PROCS SECTION, END
+
+// TONGUE STEALING SECTION, START
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SeekTongue()
+	if(client || target || returning || !can_act)
+		return
+	var/mob/living/carbon/corpse = FindCorpse()
+	if(!corpse)
+		return
+	if(Adjacent(corpse))
+		patrol_reset()
+		INVOKE_ASYNC(src, PROC_REF(TakeTongue), corpse)
+		return
+	var/turf/corpse_turf = get_turf(corpse)
+	if(length(patrol_path) && patrol_path[patrol_path.len] == corpse_turf)
+		return
+	patrol_to(corpse_turf)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/FindCorpse()
+	var/mob/living/carbon/closest
+	for(var/mob/living/carbon/C in oview(vision_range, src))
+		if(!CanTakeTongue(C))
+			continue
+		if(closest && get_dist(src, C) >= get_dist(src, closest))
+			continue
+		closest = C
+	return closest
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/CanTakeTongue(mob/living/carbon/C)
+	if(C.stat != DEAD)
+		return FALSE
+	if(!C.getorganslot(ORGAN_SLOT_TONGUE))
+		return FALSE
+	return territory.Contains(get_turf(C))
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/TakeTongue(mob/living/carbon/C)
+	can_act = FALSE
+	face_atom(C)
+	visible_message(span_danger("[src] lowers itself over [C] and reaches into [C.p_their()] mouth!"))
+	SLEEP_CHECK_DEATH(tongue_windup)
+	can_act = TRUE
+	if(QDELETED(C) || !Adjacent(C))
+		return
+	if(!CanTakeTongue(C))
+		return
+	var/obj/item/organ/tongue/T = C.getorganslot(ORGAN_SLOT_TONGUE)
+	T.Remove(C)
+	new /obj/effect/gibspawner/generic(get_turf(C))
+	T.forceMove(src)
+	taken_names += C.real_name
+	playsound(src, 'sound/abnormalities/fragment/attack.ogg', 75, TRUE)
+	visible_message(span_danger("[src] tears the tongue out of [C]'s mouth!"))
+
+// TONGUE STEALING SECTION, END
+
+// TERRITORY RADIO GIMMICK SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/MuteRadios()
 	for(var/mob/living/carbon/human/H as anything in GLOB.human_list)
 		if(!territory.Contains(get_turf(H)))
@@ -69,3 +167,109 @@
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/OnMutedRadioDeleted(datum/source)
 	SIGNAL_HANDLER
 	muted_radios -= source
+
+// TERRITORY RADIO GIMMICK SECTION, END
+
+// COMBAT SECTION, START
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/AttackingTarget(atom/attacked_target)
+	if(!can_act)
+		return FALSE
+	if(ring_cooldown <= world.time)
+		return Ring()
+	return OpenFire(attacked_target)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/OpenFire(atom/A)
+	if(!can_act)
+		return FALSE
+	if(ranged_cooldown > world.time)
+		return FALSE
+	ranged_cooldown = world.time + ranged_cooldown_time
+	shots_fired++
+	if(shots_fired >= feedback_every)
+		shots_fired = 0
+		INVOKE_ASYNC(src, PROC_REF(Feedback), A)
+		return TRUE
+	DiskShot(A)
+	return TRUE
+
+// All of the diffrent attacks are mainly copied from KoD, with their custom attacks.
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/DiskShot(atom/aim)
+	face_atom(aim)
+	var/dir_to_target = get_dir(src, aim)
+	for(var/side in list(turn(dir_to_target, 90), turn(dir_to_target, -90)))
+		var/turf/T = get_step(src, side)
+		if(!T || T.density)
+			T = get_turf(src)
+		var/obj/projectile/P = DeferProjectile(/obj/projectile/aphonia_disk, aim, T, disk_telegraph)
+		animate(P, alpha = 255, time = disk_telegraph)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Feedback(atom/aim)
+	can_act = FALSE
+	visible_message(span_danger("[src]'s core flares, and it screeches with feedback!"))
+	for(var/i in 1 to feedback_disks)
+		var/obj/projectile/P = DeferProjectile(/obj/projectile/aphonia_disk, aim, get_turf(src), large_telegraph + (i - 1) * feedback_delay)
+		P.spread = feedback_spread
+		animate(P, alpha = 255, time = large_telegraph)
+	SLEEP_CHECK_DEATH(large_telegraph + feedback_disks * feedback_delay)
+	can_act = TRUE
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Ring()
+	ring_cooldown = world.time + ring_cooldown_time
+	can_act = FALSE
+	visible_message(span_danger("A ring of static gathers around [src]!"))
+	for(var/dir in GLOB.alldirs)
+		var/turf/start = get_step(src, dir)
+		if(!start || start.density)
+			continue
+		var/turf/aim = get_ranged_target_turf(src, dir, 10)
+		var/obj/projectile/P = DeferProjectile(/obj/projectile/aphonia_disk/ring, aim, start, large_telegraph)
+		animate(P, alpha = 255, time = large_telegraph)
+	SLEEP_CHECK_DEATH(large_telegraph)
+	can_act = TRUE
+	return TRUE
+
+// COMBAT SECTION, END
+
+/obj/projectile/aphonia_disk
+	name = "sound disk"
+	desc = "A spinning disc of humming static. It sounds like a voice, cut off mid-word."
+	icon_state = "aphonia_disk"
+	damage_type = BLACK_DAMAGE
+	damage = 35
+	speed = 1.6
+	alpha = 0
+	hitsound = 'sound/weapons/slice.ogg'
+	ricochets_max = 2
+	ricochet_chance = 100
+	ricochet_decay_chance = 1
+	ricochet_decay_damage = 1
+	ricochet_incidence_leeway = 0
+
+/obj/projectile/aphonia_disk/check_ricochet_flag(atom/A)
+	if(istype(A, /turf/closed))
+		return TRUE
+	if(istype(A, /obj/structure/window))
+		return TRUE
+	if(istype(A, /obj/machinery/door))
+		return TRUE
+	return FALSE
+
+/obj/projectile/aphonia_disk/can_hit_target(atom/target, direct_target = FALSE, ignore_loc = FALSE, cross_failed = FALSE)
+	if(!fired)
+		return FALSE
+	if(target == firer)
+		return FALSE
+	return ..()
+
+/obj/projectile/aphonia_disk/fire(angle, atom/direct_target)
+	playsound(src, 'sound/weapons/ego/harmony1.ogg', 40, TRUE)
+	. = ..()
+	for(var/mob/living/L in starting)
+		if(QDELETED(src))
+			return
+		if(!can_hit_target(L, ignore_loc = TRUE))
+			continue
+		Impact(L)
+
+/obj/projectile/aphonia_disk/ring
+	ricochets_max = 3
