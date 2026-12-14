@@ -24,7 +24,7 @@
 	ranged_cooldown_time = 2 SECONDS
 	var/list/muted_radios = list()
 	var/list/listening = list()
-	var/list/record_emotes = list("scream", "laugh")
+	var/list/record_emotes = list("scream", "laugh", "screams", "laughs")
 	var/speech_stacks = 1
 	var/hearing_mods_index = 7
 	var/list/heard_turfs = list()
