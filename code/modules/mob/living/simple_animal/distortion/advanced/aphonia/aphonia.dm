@@ -22,6 +22,14 @@
 	ranged = TRUE
 	ranged_cooldown_time = 2 SECONDS
 	var/list/muted_radios = list()
+	var/list/listening = list()
+	var/list/record_emotes = list("scream", "laugh")
+	var/speech_stacks = 1
+	var/hearing_mods_index = 7
+	var/list/heard_turfs = list()
+	var/max_heard_turfs = 10
+	var/emote_stacks = 2
+	var/scream_min_chance = 10
 	var/list/taken_names = list()
 	var/tongue_windup = 2 SECONDS
 	var/disk_telegraph = 0.3 SECONDS
@@ -80,6 +88,7 @@
 		return
 	RestoreRadios()
 	MuteRadios()
+	TrackSpeakers()
 	SeekTongue()
 	CheckBroadcast()
 
@@ -94,13 +103,14 @@
 	QDEL_IN(src, 5 SECONDS)
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Teardown()
-	for(var/obj/item/radio/R as anything in muted_radios)
+	for(var/obj/item/radio/R in muted_radios)
 		UnmuteRadio(R)
+	for(var/mob/living/carbon/human/H in listening)
+		StopListening(H)
 	for(var/obj/item/organ/tongue/T in contents)
 		T.forceMove(get_turf(src))
 	return ..()
 
-// This makes it so if the target doesn't have a tongue, it will not target even if they don't share a faction.
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/CanAttack(atom/the_target)
 	. = ..()
 	if(!.)
@@ -109,10 +119,8 @@
 		return
 	if(the_target in provoked_by)
 		return
-	if(!iscarbon(the_target))
-		return FALSE
-	var/mob/living/carbon/C = the_target
-	if(C.getorganslot(ORGAN_SLOT_TONGUE))
+	var/mob/living/L = the_target
+	if(L.has_status_effect(/datum/status_effect/stacking/aphonia_recorded))
 		return
 	return FALSE
 
@@ -177,10 +185,10 @@
 
 // TERRITORY RADIO GIMMICK SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/MuteRadios()
-	for(var/mob/living/carbon/human/H as anything in GLOB.human_list)
+	for(var/mob/living/carbon/human/H in GLOB.human_list)
 		if(!territory.Contains(get_turf(H)))
 			continue
-		for(var/obj/item/radio/R as anything in H.get_all_contents_type(/obj/item/radio))
+		for(var/obj/item/radio/R in H.get_all_contents_type(/obj/item/radio))
 			if(!R.on)
 				continue
 			R.on = FALSE
@@ -191,7 +199,7 @@
 			RegisterSignal(R, COMSIG_PARENT_QDELETING, PROC_REF(OnMutedRadioDeleted))
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RestoreRadios()
-	for(var/obj/item/radio/R as anything in muted_radios)
+	for(var/obj/item/radio/R in muted_radios)
 		if(territory.Contains(get_turf(R)))
 			continue
 		UnmuteRadio(R)
@@ -209,6 +217,71 @@
 	muted_radios -= source
 
 // TERRITORY RADIO GIMMICK SECTION, END
+
+// TERRITORY SPEECH SECTION, START
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/TrackSpeakers()
+	for(var/mob/living/carbon/human/H in GLOB.human_list)
+		if(H in listening)
+			continue
+		if(!territory.Contains(get_turf(H)))
+			continue
+		RegisterSignal(H, COMSIG_MOVABLE_HEAR, PROC_REF(OnHear))
+		RegisterSignal(H, COMSIG_MOB_EMOTE, PROC_REF(OnEmote))
+		listening += H
+	for(var/mob/living/carbon/human/H in listening)
+		if(!QDELETED(H) && territory.Contains(get_turf(H)))
+			continue
+		StopListening(H)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/StopListening(mob/living/carbon/human/H)
+	UnregisterSignal(H, list(COMSIG_MOVABLE_HEAR, COMSIG_MOB_EMOTE))
+	listening -= H
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/OnHear(mob/living/carbon/human/hearer, list/hearing_args)
+	SIGNAL_HANDLER
+	if(hearing_args[HEARING_SPEAKER] != hearer)
+		return
+	var/list/message_mods = hearing_args[hearing_mods_index]
+	if(message_mods[WHISPER_MODE])
+		return
+	AddRecorded(hearer, speech_stacks)
+	var/turf/T = get_turf(hearer)
+	heard_turfs -= T
+	heard_turfs += T
+	if(length(heard_turfs) > max_heard_turfs)
+		heard_turfs.Cut(1, 2)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/SelectPatrolLocation()
+	for(var/i in length(heard_turfs) to 1 step -1)
+		var/turf/T = heard_turfs[i]
+		heard_turfs.Cut(i, i + 1)
+		if(territory.Contains(T))
+			return T
+	return ..()
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/OnEmote(mob/living/carbon/human/emoter, datum/emote/P, act, m_type, message, intentional)
+	SIGNAL_HANDLER
+	if(!(P.key in record_emotes))
+		return
+	AddRecorded(emoter, emote_stacks)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/AddRecorded(mob/living/carbon/human/H, amount)
+	var/datum/status_effect/stacking/aphonia_recorded/R = H.has_status_effect(/datum/status_effect/stacking/aphonia_recorded)
+	if(R)
+		R.add_stacks(amount)
+		return
+	R = H.apply_status_effect(/datum/status_effect/stacking/aphonia_recorded, amount)
+	if(R)
+		R.SetDistortion(src)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/ForceScream(mob/living/carbon/human/H, bonus_chance)
+	var/chance = 100 - get_attribute_level(H, FORTITUDE_ATTRIBUTE) / 2 + bonus_chance
+	chance = max(scream_min_chance, chance)
+	if(!prob(chance))
+		return
+	H.emote("scream")
+
+// TERRITORY SPEECH SECTION, END
 
 // COMBAT SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/AttackingTarget(atom/attacked_target)
@@ -270,6 +343,7 @@
 
 // COMBAT SECTION, END
 
+// PUZZLE SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RollSongWords()
 	for(var/title in song_lines)
 		song_word[title] = pick(song_words[title])
@@ -291,7 +365,7 @@
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Broadcast()
 	broadcasting = TRUE
 	var/title = pick(song_lines)
-	for(var/mob/living/carbon/human/H as anything in RadioListeners())
+	for(var/mob/living/carbon/human/H in RadioListeners())
 		to_chat(H, span_notice("Your radio crackles. An old ad comes through, one that stopped airing years ago."))
 	SendRadioLine("\[K Corp - edited for broadcast\] [title]")
 	for(var/line in song_lines[title])
@@ -301,7 +375,7 @@
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RadioListeners()
 	var/list/listeners = list()
-	for(var/mob/living/carbon/human/H as anything in GLOB.human_list)
+	for(var/mob/living/carbon/human/H in GLOB.player_list)
 		var/turf/T = get_turf(H)
 		if(!T || T.z != z)
 			continue
@@ -311,22 +385,26 @@
 	return listeners
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/HasWorkingRadio(mob/living/carbon/human/H)
-	for(var/obj/item/radio/R as anything in H.get_all_contents_type(/obj/item/radio))
+	for(var/obj/item/radio/R in H.get_all_contents_type(/obj/item/radio))
 		if(R.on && R.listening)
 			return TRUE
 	return FALSE
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SendRadioLine(message)
-	var/rendered = "<span class='radio'><span class='name'>\[Public Radio Channel\] [initial(name)]</span> <span class='message'>[say_mod(message)], \"[message]\"</span></span>"
-	for(var/mob/living/carbon/human/H as anything in RadioListeners())
+	var/speaker = span_name("\[Public Radio Channel\] [initial(name)]")
+	var/spoken = span_message("[say_mod(message)], \"[message]\"")
+	var/rendered = span_radio("[speaker] [spoken]")
+	for(var/mob/living/carbon/human/H in RadioListeners())
 		to_chat(H, rendered)
+
+// PUZZLE SECTION, END
 
 /obj/projectile/aphonia_disk
 	name = "sound disk"
 	desc = "A spinning disc of humming static. It sounds like a voice, cut off mid-word."
 	icon_state = "aphonia_disk"
 	damage_type = BLACK_DAMAGE
-	damage = 35
+	damage = 15
 	speed = 1.6
 	alpha = 0
 	hitsound = 'sound/weapons/slice.ogg'
@@ -335,6 +413,7 @@
 	ricochet_decay_chance = 1
 	ricochet_decay_damage = 1
 	ricochet_incidence_leeway = 0
+	var/damage_per_record = 5
 
 /obj/projectile/aphonia_disk/check_ricochet_flag(atom/A)
 	if(istype(A, /turf/closed))
@@ -362,5 +441,96 @@
 			continue
 		Impact(L)
 
+/obj/projectile/aphonia_disk/prehit_pierce(atom/A)
+	damage = initial(damage)
+	if(isliving(A))
+		var/mob/living/L = A
+		var/datum/status_effect/stacking/aphonia_recorded/R = L.has_status_effect(/datum/status_effect/stacking/aphonia_recorded)
+		if(R)
+			damage += R.stacks * damage_per_record
+	return ..()
+
+/obj/projectile/aphonia_disk/on_hit(atom/target, blocked = FALSE, pierce_hit)
+	. = ..()
+	if(!ishuman(target))
+		return
+	if(!istype(firer, /mob/living/simple_animal/hostile/distortion/advanced/aphonia))
+		return
+	var/mob/living/simple_animal/hostile/distortion/advanced/aphonia/A = firer
+	A.ForceScream(target, 0)
+
 /obj/projectile/aphonia_disk/ring
 	ricochets_max = 3
+
+/datum/status_effect/stacking/aphonia_recorded
+	id = "aphonia_recorded"
+	alert_type = /atom/movable/screen/alert/status_effect/aphonia_recorded
+	max_stacks = 10
+	consumed_on_threshold = FALSE
+	tick_interval = 1 SECONDS
+	var/mob/living/simple_animal/hostile/distortion/advanced/aphonia/distortion
+	var/decay_interval = 10 SECONDS
+	var/next_decay = 0
+	var/mutable_appearance/scanline
+
+/atom/movable/screen/alert/status_effect/aphonia_recorded
+	name = "Recorded"
+	desc = "Something has your voice on tape, and it is coming for the rest. Stay quiet and leave its territory to let the recording fade."
+	icon = 'ModularLobotomy/_Lobotomyicons/status_sprites.dmi'
+	icon_state = "aphonia_recorded_alert_1"
+
+/datum/status_effect/stacking/aphonia_recorded/on_apply()
+	. = ..()
+	if(!.)
+		return
+	next_decay = world.time + decay_interval
+	scanline = mutable_appearance('ModularLobotomy/_Lobotomyicons/status_sprites.dmi', "aphonia_recorded")
+	scanline.blend_mode = BLEND_INSET_OVERLAY
+	scanline.pixel_x = -owner.pixel_x
+	owner.add_overlay(scanline)
+
+/datum/status_effect/stacking/aphonia_recorded/on_remove()
+	owner.cut_overlay(scanline)
+	if(distortion)
+		UnregisterSignal(distortion, COMSIG_PARENT_QDELETING)
+		distortion = null
+	return ..()
+
+/datum/status_effect/stacking/aphonia_recorded/tick()
+	if(!can_have_status())
+		qdel(src)
+		return
+	UpdateAlert()
+	if(world.time < next_decay)
+		return
+	next_decay = world.time + decay_interval
+	if(IsInside())
+		return
+	add_stacks(-1)
+
+/datum/status_effect/stacking/aphonia_recorded/add_stacks(stacks_added)
+	. = ..()
+	if(QDELETED(src))
+		return
+	UpdateAlert()
+
+/datum/status_effect/stacking/aphonia_recorded/proc/IsInside()
+	if(!distortion)
+		return FALSE
+	return distortion.territory.Contains(get_turf(owner))
+
+/datum/status_effect/stacking/aphonia_recorded/proc/UpdateAlert()
+	if(!linked_alert)
+		return
+	if(IsInside())
+		linked_alert.icon_state = "aphonia_recorded_alert_inside_[stacks]"
+		return
+	linked_alert.icon_state = "aphonia_recorded_alert_[stacks]"
+
+/datum/status_effect/stacking/aphonia_recorded/proc/SetDistortion(mob/living/simple_animal/hostile/distortion/advanced/aphonia/new_distortion)
+	distortion = new_distortion
+	RegisterSignal(distortion, COMSIG_PARENT_QDELETING, PROC_REF(OnDistortionDeleted))
+
+/datum/status_effect/stacking/aphonia_recorded/proc/OnDistortionDeleted(datum/source)
+	SIGNAL_HANDLER
+	distortion = null
