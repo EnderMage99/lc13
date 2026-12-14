@@ -73,6 +73,25 @@
 	var/broadcasting = FALSE
 	var/next_broadcast = 0
 	var/list/broadcast_intervals = list(3 MINUTES, 2.5 MINUTES, 2 MINUTES, 1.5 MINUTES)
+	var/singing = FALSE
+	var/next_song = 0
+	var/song_cooldown = 1 MINUTES
+	var/pause_mark = "..."
+	var/pause_chance = 25
+	var/list/barrier_resistances = list(
+		list(RED_DAMAGE = 1, WHITE_DAMAGE = 1, BLACK_DAMAGE = 1, PALE_DAMAGE = 1.5),
+		list(RED_DAMAGE = 0.5, WHITE_DAMAGE = 0.5, BLACK_DAMAGE = 0.5, PALE_DAMAGE = 1),
+		list(RED_DAMAGE = 0.3, WHITE_DAMAGE = 0.3, BLACK_DAMAGE = 0.3, PALE_DAMAGE = 0.6),
+		list(RED_DAMAGE = 0.1, WHITE_DAMAGE = 0.1, BLACK_DAMAGE = 0.1, PALE_DAMAGE = 0.3),
+	)
+	var/list/barrier_alpha = list(0, 85, 170, 255)
+	var/batteries_left = 3
+	var/mutable_appearance/barrier_overlay
+	var/list/next_shock = list()
+	var/shock_damage = 15
+	var/shock_scream_bonus = 20
+	var/shock_cooldown_base = 10 SECONDS
+	var/shock_cooldown_per_battery = 3 SECONDS
 
 // GENERIC PROCS SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Initialize(mapload)
@@ -81,6 +100,8 @@
 		return
 	RollSongWords()
 	next_broadcast = world.time + BroadcastInterval()
+	barrier_overlay = mutable_appearance(icon, "aphonia_barrier")
+	UpdateBarrier()
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Life()
 	. = ..()
@@ -91,6 +112,8 @@
 	TrackSpeakers()
 	SeekTongue()
 	CheckBroadcast()
+	ForgetDownedProvokers()
+	ClearShockCooldowns()
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Move()
 	if(!can_act)
@@ -99,6 +122,7 @@
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/death(gibbed)
 	. = ..()
+	cut_overlay(barrier_overlay)
 	animate(src, alpha = 0, time = 5 SECONDS)
 	QDEL_IN(src, 5 SECONDS)
 
@@ -127,6 +151,12 @@
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/PostDamageReaction(damage_amount, damage_type, source, attack_type)
 	. = ..()
 	Provoke(source)
+	BarrierShock(source)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/ForgetDownedProvokers()
+	for(var/mob/living/L in provoked_by)
+		if(L.stat > stat_attack)
+			OnProvokerDeleted(L)
 
 // GENERIC PROCS SECTION, END
 
@@ -341,6 +371,74 @@
 	can_act = TRUE
 	return TRUE
 
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/UpdateBarrier()
+	ChangeResistances(barrier_resistances[batteries_left + 1])
+	cut_overlay(barrier_overlay)
+	if(!batteries_left)
+		return
+	barrier_overlay.alpha = barrier_alpha[batteries_left + 1]
+	add_overlay(barrier_overlay)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/BarrierShock(atom/source)
+	if(!batteries_left)
+		return
+	if(!ishuman(source))
+		return
+	var/mob/living/carbon/human/H = source
+	if(next_shock[H] > world.time)
+		return
+	next_shock[H] = world.time + shock_cooldown_base - batteries_left * shock_cooldown_per_battery
+	playsound(H, 'sound/effects/sparks1.ogg', 50, TRUE)
+	to_chat(H, span_userdanger("The barrier around [src] shocks you!"))
+	H.deal_damage(shock_damage, BLACK_DAMAGE, src, attack_type = (ATTACK_TYPE_COUNTER))
+	ForceScream(H, shock_scream_bonus)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/ClearShockCooldowns()
+	for(var/attacker in next_shock)
+		if(next_shock[attacker] <= world.time)
+			next_shock -= attacker
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/GiveTarget(atom/new_target)
+	. = ..()
+	if(!target)
+		return
+	if(singing)
+		return
+	if(next_song > world.time)
+		return
+	next_song = world.time + song_cooldown
+	INVOKE_ASYNC(src, PROC_REF(Sing))
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Sing()
+	singing = TRUE
+	var/title = pick(song_lines)
+	SingLine("\[[title]\]")
+	for(var/line in song_lines[title])
+		SLEEP_CHECK_DEATH(line_delay)
+		SingLine(SungLine(line, song_word[title]))
+	singing = FALSE
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SungLine(line, word)
+	var/split = findtext(line, blank_marker)
+	if(!split)
+		return Falter(line)
+	var/before = copytext(line, 1, split)
+	var/after = copytext(line, split + length(blank_marker))
+	return "[Falter(before)][uppertext(word)][Falter(after)]"
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Falter(text)
+	var/list/words = splittext(text, " ")
+	for(var/i in 1 to length(words) - 1)
+		if(prob(pause_chance))
+			words[i] += pause_mark
+	return jointext(words, " ")
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SingLine(message)
+	if(length(taken_names))
+		name = pick(taken_names)
+	say(message)
+	name = initial(name)
+
 // COMBAT SECTION, END
 
 // PUZZLE SECTION, START
@@ -492,6 +590,8 @@
 /datum/status_effect/stacking/aphonia_recorded/on_remove()
 	owner.cut_overlay(scanline)
 	if(distortion)
+		if(owner in distortion.provoked_by)
+			distortion.OnProvokerDeleted(owner)
 		UnregisterSignal(distortion, COMSIG_PARENT_QDELETING)
 		distortion = null
 	return ..()
