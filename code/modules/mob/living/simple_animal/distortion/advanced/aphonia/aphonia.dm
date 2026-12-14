@@ -19,6 +19,7 @@
 	territory_stages = list(100, 350)
 	territory_growth_interval = 30 SECONDS
 	sin_reward = /obj/item/solidified_sin/envy
+	egoist_names = list("Mira Kessel", "Joon Halloway", "Esther Vane", "Lio Marchetti", "Dana Okafor")
 	ranged = TRUE
 	ranged_cooldown_time = 2 SECONDS
 	var/list/muted_radios = list()
@@ -43,29 +44,46 @@
 	var/ring_cooldown_time = 4 SECONDS
 	var/list/song_lines = list(
 		"Whole Again" = list(
-			"Every cut the City gave you,",
-			"every bruise along the way,",
+			"Every %WORD% the City gave you,",
+			"every %WORD% along the way,",
 			"one green drop for those who %WORD%,",
-			"K Corp washes it away.",
+			"K Corp %WORD% it away.",
 		),
 		"Like Nothing Happened" = list(
-			"Back to how you were this morning,",
+			"Back to how you were this %WORD%,",
 			"no more pain and no more %WORD%,",
-			"K Corp turns the clock back for you,",
-			"like it never was at all.",
+			"K Corp turns the %WORD% back for you,",
+			"like it never %WORD% at all.",
 		),
 		"Precious to Us" = list(
-			"Rest your head, the night is over,",
-			"K Corp keeps the morning bright,",
+			"Rest your %WORD%, the night is over,",
+			"K Corp keeps the morning %WORD%,",
 			"every life is %WORD% to us,",
-			"so sleep easy, sleep tonight.",
+			"so sleep %WORD%, sleep tonight.",
 		),
 	)
 	var/list/song_words = list(
-		"Whole Again" = list("pay", "borrow", "sell", "beg", "steal"),
-		"Like Nothing Happened" = list("anger", "questions", "memories", "proof", "voice"),
-		"Precious to Us" = list("billed", "owed", "priced", "rented", "numbered"),
+		"Whole Again" = list(
+			list("cut", "scar", "wound", "burn", "blow"),
+			list("bruise", "ache", "fall", "stumble", "tear"),
+			list("pay", "borrow", "sell", "beg", "steal"),
+			list("washes", "heals", "rinses", "mends", "takes"),
+		),
+		"Like Nothing Happened" = list(
+			list("morning", "evening", "Monday", "summer", "winter"),
+			list("anger", "questions", "memories", "proof", "voice"),
+			list("clock", "hours", "years", "days", "time"),
+			list("existed", "happened", "mattered", "hurt", "counted"),
+		),
+		"Precious to Us" = list(
+			list("head", "eyes", "hands", "heart", "bones"),
+			list("bright", "warm", "clean", "safe", "kind"),
+			list("billed", "owed", "priced", "rented", "numbered"),
+			list("easy", "softly", "soundly", "deeply", "gently"),
+		),
 	)
+	var/list/song_fill = list()
+	var/list/song_key_line = list()
 	var/list/song_word = list()
 	var/blank_marker = "%WORD%"
 	var/censor_mark = "*BEEP*"
@@ -92,13 +110,29 @@
 	var/shock_scream_bonus = 20
 	var/shock_cooldown_base = 10 SECONDS
 	var/shock_cooldown_per_battery = 3 SECONDS
+	var/battery_spacing = 3
+	var/singer_name
+	var/room_radius = 1
+	var/room_floor = /turf/open/floor/plasteel/white
+	var/room_wall = /turf/closed/indestructible/city/panel
+	var/list/converted = list()
+	var/static_fade = 2 SECONDS
+	var/next_name_hint = 0
+	var/name_hint_cooldown = 10 SECONDS
+	var/undistorting = FALSE
+	var/undistort_time = 20 SECONDS
+	var/undistort_color = "#d8b8f0"
 
 // GENERIC PROCS SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Initialize(mapload)
 	. = ..()
 	if(. == INITIALIZE_HINT_QDEL)
 		return
+	singer_name = pick(egoist_names)
+	egoist_names = list(singer_name)
 	RollSongWords()
+	BuildSickroom()
+	SpawnBatteries()
 	next_broadcast = world.time + BroadcastInterval()
 	barrier_overlay = mutable_appearance(icon, "aphonia_barrier")
 	UpdateBarrier()
@@ -106,6 +140,8 @@
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Life()
 	. = ..()
 	if(!.)
+		return
+	if(undistorting)
 		return
 	RestoreRadios()
 	MuteRadios()
@@ -133,6 +169,13 @@
 		StopListening(H)
 	for(var/obj/item/organ/tongue/T in contents)
 		T.forceMove(get_turf(src))
+	for(var/turf/T in converted)
+		if(istype(T, room_floor))
+			T.ChangeTurf(converted[T])
+			continue
+		if(istype(T, room_wall))
+			T.ChangeTurf(converted[T])
+	converted.Cut()
 	return ..()
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/CanAttack(atom/the_target)
@@ -375,6 +418,7 @@
 	ChangeResistances(barrier_resistances[batteries_left + 1])
 	cut_overlay(barrier_overlay)
 	if(!batteries_left)
+		FadeStatic()
 		return
 	barrier_overlay.alpha = barrier_alpha[batteries_left + 1]
 	add_overlay(barrier_overlay)
@@ -413,9 +457,11 @@
 	singing = TRUE
 	var/title = pick(song_lines)
 	SingLine("\[[title]\]")
-	for(var/line in song_lines[title])
+	var/list/lines = song_lines[title]
+	var/list/fill = song_fill[title]
+	for(var/i in 1 to length(lines))
 		SLEEP_CHECK_DEATH(line_delay)
-		SingLine(SungLine(line, song_word[title]))
+		SingLine(SungLine(lines[i], fill[i]))
 	singing = FALSE
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SungLine(line, word)
@@ -424,7 +470,7 @@
 		return Falter(line)
 	var/before = copytext(line, 1, split)
 	var/after = copytext(line, split + length(blank_marker))
-	return "[Falter(before)][uppertext(word)][Falter(after)]"
+	return "[Falter(before)][word][Falter(after)]"
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Falter(text)
 	var/list/words = splittext(text, " ")
@@ -442,12 +488,65 @@
 // COMBAT SECTION, END
 
 // PUZZLE SECTION, START
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SpawnBatteries()
+	var/list/spots = BatteryTurfs(length(song_lines))
+	var/i = 0
+	for(var/title in song_lines)
+		i++
+		var/obj/structure/aphonia_battery/B = new(spots[i])
+		B.SetSong(title)
+		B.owner = src
+		Own(B)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/BatteryTurfs(count)
+	var/list/open = list()
+	for(var/turf/T in territory.claimed)
+		if(T == get_turf(src))
+			continue
+		if(converted[T])
+			continue
+		if(locate(/obj/effect/aphonia_static) in T)
+			continue
+		if(T.is_blocked_turf(TRUE))
+			continue
+		open += T
+	shuffle_inplace(open)
+	var/list/chosen = list()
+	for(var/turf/T in open)
+		if(length(chosen) >= count)
+			break
+		var/too_close = FALSE
+		for(var/turf/C in chosen)
+			if(get_dist(T, C) < battery_spacing)
+				too_close = TRUE
+				break
+		if(!too_close)
+			chosen += T
+	for(var/turf/T in open)
+		if(length(chosen) >= count)
+			break
+		if(!(T in chosen))
+			chosen += T
+	while(length(chosen) < count)
+		chosen += get_turf(src)
+	return chosen
+
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RollSongWords()
 	for(var/title in song_lines)
-		song_word[title] = pick(song_words[title])
+		var/list/fill = list()
+		for(var/list/options in song_words[title])
+			fill += pick(options)
+		var/key = rand(1, length(fill))
+		song_fill[title] = fill
+		song_key_line[title] = key
+		song_word[title] = fill[key]
 
-/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/CensoredLine(line)
-	return replacetext(line, blank_marker, censor_mark)
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RadioLine(title, index)
+	var/list/lines = song_lines[title]
+	if(index == song_key_line[title])
+		return replacetext(lines[index], blank_marker, censor_mark)
+	var/list/fill = song_fill[title]
+	return replacetext(lines[index], blank_marker, fill[index])
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/BroadcastInterval()
 	return broadcast_intervals[territory.stage + 1]
@@ -466,9 +565,10 @@
 	for(var/mob/living/carbon/human/H in RadioListeners())
 		to_chat(H, span_notice("Your radio crackles. An old ad comes through, one that stopped airing years ago."))
 	SendRadioLine("\[K Corp - edited for broadcast\] [title]")
-	for(var/line in song_lines[title])
+	var/list/lines = song_lines[title]
+	for(var/i in 1 to length(lines))
 		SLEEP_CHECK_DEATH(line_delay)
-		SendRadioLine(CensoredLine(line))
+		SendRadioLine(RadioLine(title, i))
 	broadcasting = FALSE
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RadioListeners()
@@ -494,6 +594,129 @@
 	var/rendered = span_radio("[speaker] [spoken]")
 	for(var/mob/living/carbon/human/H in RadioListeners())
 		to_chat(H, rendered)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/BuildSickroom()
+	var/list/turfs = RoomTurfs()
+	ApplyCenterEffects(turfs)
+	var/turf/cabinet_turf = RoomTurf(turfs, 2)
+	var/obj/structure/bed/aphonia/bed = new(RoomTurf(turfs, 1))
+	Own(bed)
+	var/obj/structure/filingcabinet/chestdrawer/aphonia/cabinet = new(cabinet_turf)
+	cabinet.owner = src
+	Own(cabinet)
+	var/obj/item/paper/aphonia_report/report = new(cabinet)
+	report.FillIn(singer_name)
+	Own(report)
+	var/obj/item/taperecorder/aphonia/recorder = new(cabinet)
+	Own(recorder)
+	Own(recorder.mytape)
+	var/obj/structure/aphonia_radio/radio = new(RoomTurf(turfs, 3))
+	Own(radio)
+	var/list/covered = turfs.Copy()
+	for(var/turf/T in converted)
+		if(!(T in covered))
+			covered += T
+	for(var/turf/T in covered)
+		Own(new /obj/effect/aphonia_static(T))
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RoomTurfs()
+	var/list/turfs = list(territory.origin)
+	for(var/turf/T in RANGE_TURFS(room_radius, territory.origin))
+		if(T == territory.origin)
+			continue
+		if(territory.Contains(T))
+			turfs += T
+	return turfs
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RoomTurf(list/turfs, index)
+	return turfs[min(index, length(turfs))]
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/ApplyCenterEffects(list/turfs)
+	for(var/turf/open/T in turfs)
+		if(!converted[T])
+			if(!istype(T, room_floor))
+				converted[T] = T.type
+				T.ChangeTurf(room_floor)
+		for(var/dir in GLOB.cardinals)
+			var/turf/next = get_step(T, dir)
+			if(!next)
+				continue
+			if(converted[next])
+				continue
+			if(!isclosedturf(next))
+				continue
+			if(istype(next, room_wall))
+				continue
+			converted[next] = next.type
+			next.ChangeTurf(room_wall)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/FadeStatic()
+	for(var/obj/effect/aphonia_static/S in owned)
+		animate(S, alpha = 0, time = static_fade)
+		QDEL_IN(S, static_fade)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/OnStageChange(old_stage, new_stage)
+	. = ..()
+	MoveBatteries()
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/MoveBatteries()
+	var/list/working = list()
+	for(var/obj/structure/aphonia_battery/B in owned)
+		if(!B.drained)
+			working += B
+	if(!length(working))
+		return
+	var/list/spots = BatteryTurfs(length(working))
+	for(var/i in 1 to length(working))
+		var/obj/structure/aphonia_battery/B = working[i]
+		do_sparks(2, FALSE, B)
+		B.forceMove(spots[i])
+		do_sparks(2, FALSE, B)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/Hear(message, atom/movable/speaker, datum/language/message_language, raw_message, radio_freq, list/spans, list/message_mods = list())
+	. = ..()
+	if(stat == DEAD)
+		return
+	if(undistorting)
+		return
+	if(!ishuman(speaker))
+		return
+	if(!SaidName(raw_message))
+		return
+	if(batteries_left)
+		NameHint()
+		return
+	Undistort()
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SaidName(spoken)
+	var/list/words = splittext(lowertext(spoken), regex(@"[^a-z']+"))
+	var/heard = " [jointext(words, " ")] "
+	return findtext(heard, " [lowertext(singer_name)] ")
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/NameHint()
+	if(next_name_hint > world.time)
+		return
+	next_name_hint = world.time + name_hint_cooldown
+	visible_message(span_warning("[src] flinches. The batteries hold the voice back."))
+	for(var/obj/structure/aphonia_battery/B in owned)
+		if(!B.drained)
+			do_sparks(2, FALSE, B)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Undistort()
+	undistorting = TRUE
+	can_act = FALSE
+	territory.paused = TRUE
+	LoseTarget()
+	toggle_ai(AI_OFF)
+	visible_message(span_notice("[src] goes still at the sound of the name. The static in its core falls quiet, and for a moment it almost sounds like breathing."))
+	add_filter("aphonia_rays", 1, rays_filter(size = 4, color = undistort_color, offset = 0, density = 10, threshold = 0.15))
+	transition_filter("aphonia_rays", undistort_time, list("size" = 120, "offset" = 90), SINE_EASING | EASE_IN)
+	addtimer(CALLBACK(src, PROC_REF(FinishUndistort)), undistort_time)
+
+/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/FinishUndistort()
+	if(stat == DEAD)
+		return
+	Unmanifest()
 
 // PUZZLE SECTION, END
 
