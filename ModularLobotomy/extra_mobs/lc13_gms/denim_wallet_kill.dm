@@ -64,7 +64,7 @@
 	home_y = (killer.y - victim.y) * world.icon_size
 	// Drawn only over the head's own pixels, so it darkens the head without spilling past it.
 	shadow = new
-	shadow.icon = 'icons/mob/gms/gms_32x32.dmi'
+	shadow.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	shadow.icon_state = "mobile_go_spin_kill_shadow"
 	shadow.blend_mode = BLEND_INSET_OVERLAY
 	shadow.alpha = 0

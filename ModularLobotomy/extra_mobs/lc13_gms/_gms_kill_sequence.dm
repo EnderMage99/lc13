@@ -67,7 +67,7 @@
 		part.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 		part.vis_flags = VIS_INHERIT_PLANE
 		part.layer = MOB_LAYER
-		part.add_filter("gms_kill_mask", 1, alpha_mask_filter(icon = icon('icons/mob/gms/gms_32x32.dmi', "gms_kill_mask_[zone]")))
+		part.add_filter("gms_kill_mask", 1, alpha_mask_filter(icon = icon('icons/GMS-Temp/mobs/gms_32x32.dmi', "gms_kill_mask_[zone]")))
 		scan.vis_contents += part
 		parts[zone] = part
 	actor = new

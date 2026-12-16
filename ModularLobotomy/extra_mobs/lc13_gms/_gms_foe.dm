@@ -116,7 +116,7 @@
 /// A tile a foe is about to hit, glowing brighter until the attack lands.
 /obj/effect/gms_warning
 	name = "red glow"
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "gms_warning"
 	anchored = TRUE
 	layer = BELOW_MOB_LAYER

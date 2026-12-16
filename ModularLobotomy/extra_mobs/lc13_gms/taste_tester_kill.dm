@@ -21,7 +21,7 @@
 	actor.pixel_y = start_y
 	// Drawn only over the head's own pixels, so it darkens the face without spilling past it.
 	shadow = new
-	shadow.icon = 'icons/mob/gms/gms_32x32.dmi'
+	shadow.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	shadow.icon_state = "mobile_go_spin_kill_shadow"
 	shadow.blend_mode = BLEND_INSET_OVERLAY
 	shadow.alpha = 0
@@ -262,7 +262,7 @@
 		return COMPONENT_INCOMPATIBLE
 	var/mob/living/carbon/human/H = parent
 	// Over hair and masks, under anything held, and only over the body's own pixels.
-	gore = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "taste_tester_face_torn", -(HANDS_LAYER + 0.5))
+	gore = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "taste_tester_face_torn", -(HANDS_LAYER + 0.5))
 	gore.blend_mode = BLEND_INSET_OVERLAY
 	H.add_overlay(gore)
 	RegisterSignal(H, COMSIG_LIVING_REVIVE, PROC_REF(OnRevive))

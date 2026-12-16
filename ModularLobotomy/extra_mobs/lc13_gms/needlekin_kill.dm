@@ -30,7 +30,7 @@
 /datum/gms_kill_sequence/needlekin/BuildScene()
 	. = ..()
 	shadow = new
-	shadow.icon = 'icons/mob/gms/gms_32x32.dmi'
+	shadow.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	shadow.icon_state = "mobile_go_spin_kill_shadow"
 	shadow.blend_mode = BLEND_INSET_OVERLAY
 	shadow.alpha = 0
@@ -38,7 +38,7 @@
 	head.vis_contents += shadow
 	// Hung off the scan so the needles fall with the body.
 	needles = new
-	needles.icon = 'icons/mob/gms/gms_32x32.dmi'
+	needles.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	needles.vis_flags = VIS_INHERIT_PLANE
 	needles.layer = MOB_LAYER + 0.02
 	scan.vis_contents += needles
@@ -107,7 +107,7 @@
 		return COMPONENT_INCOMPATIBLE
 	var/mob/living/carbon/human/H = parent
 	// Over clothing, under anything held. Pins stick out past the body, so they are not clipped to it.
-	pins = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "needlekin_needles_6", -(HANDS_LAYER + 0.5))
+	pins = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "needlekin_needles_6", -(HANDS_LAYER + 0.5))
 	H.add_overlay(pins)
 	RegisterSignal(H, COMSIG_LIVING_REVIVE, PROC_REF(OnRevive))
 

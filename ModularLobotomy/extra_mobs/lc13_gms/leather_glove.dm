@@ -2,7 +2,7 @@
 /mob/living/simple_animal/hostile/gms_foe/leather_glove
 	name = "leather glove"
 	desc = "An empty leather glove that walks on its fingertips. It is in no hurry."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "leather_glove"
 	icon_living = "leather_glove"
 	icon_dead = "leather_glove_dead"

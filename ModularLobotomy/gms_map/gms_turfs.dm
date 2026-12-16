@@ -35,33 +35,33 @@
 /turf/closed/indestructible/reinforced/gms
 	name = "wall"
 	desc = "A wall of the Grand Magasin. It does not feel like it was built to keep anyone out."
-	icon = 'icons/turf/walls/gms_panel.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_panel.dmi'
 	icon_state = "panel-0"
 	base_icon_state = "panel"
 
 /turf/closed/indestructible/reinforced/gms/plaster
-	icon = 'icons/turf/walls/gms_plaster.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_plaster.dmi'
 	icon_state = "plaster-0"
 	base_icon_state = "plaster"
 
 /turf/closed/indestructible/reinforced/gms/wainscot
-	icon = 'icons/turf/walls/gms_wainscot.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_wainscot.dmi'
 	icon_state = "wainscot-0"
 	base_icon_state = "wainscot"
 
 /turf/closed/indestructible/reinforced/gms/crimson
-	icon = 'icons/turf/walls/gms_crimson.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_crimson.dmi'
 	icon_state = "crimson-0"
 	base_icon_state = "crimson"
 
 /turf/closed/indestructible/reinforced/gms/gilded
-	icon = 'icons/turf/walls/gms_gilded.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_gilded.dmi'
 	icon_state = "gilded-0"
 	base_icon_state = "gilded"
 
 /turf/open/indestructible/gms
 	name = "tile floor"
-	icon = 'icons/turf/floors/gms_turfs.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_turfs.dmi'
 	icon_state = "cream"
 
 /turf/open/indestructible/gms/checker
@@ -96,22 +96,22 @@
 
 // Dungeon region walls and floors (workspace/docs/lc13/grand_magasin_sisyphe/REGIONS.md).
 /turf/closed/indestructible/reinforced/gms/music
-	icon = 'icons/turf/walls/gms_music.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_music.dmi'
 	icon_state = "music-0"
 	base_icon_state = "music"
 
 /turf/closed/indestructible/reinforced/gms/butcher
-	icon = 'icons/turf/walls/gms_butcher.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_butcher.dmi'
 	icon_state = "butcher-0"
 	base_icon_state = "butcher"
 
 /turf/closed/indestructible/reinforced/gms/village
-	icon = 'icons/turf/walls/gms_village.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_village.dmi'
 	icon_state = "village-0"
 	base_icon_state = "village"
 
 /turf/closed/indestructible/reinforced/gms/needle
-	icon = 'icons/turf/walls/gms_needle.dmi'
+	icon = 'icons/GMS-Temp/turfs/gms_needle.dmi'
 	icon_state = "needle-0"
 	base_icon_state = "needle"
 

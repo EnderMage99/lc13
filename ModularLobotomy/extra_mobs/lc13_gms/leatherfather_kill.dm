@@ -69,7 +69,7 @@
 /// A hidden sprite drawn only over the pixels of `part`, keeping its own colours.
 /datum/gms_kill_sequence/leatherfather/proc/InsetVisual(state, obj/effect/gms_kill_visual/part)
 	var/obj/effect/gms_kill_visual/V = new
-	V.icon = 'icons/mob/gms/gms_32x32.dmi'
+	V.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	V.icon_state = state
 	V.blend_mode = BLEND_INSET_OVERLAY
 	V.appearance_flags |= RESET_COLOR
@@ -154,7 +154,7 @@
 	var/mob/living/carbon/human/H = parent
 	H.add_filter("gms_flayed", 1, color_matrix_filter(flay_color))
 	// Over clothing and belts, under anything held, and only over the body's own pixels.
-	flesh = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "leatherfather_kill_flesh", -(HANDS_LAYER + 0.5))
+	flesh = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "leatherfather_kill_flesh", -(HANDS_LAYER + 0.5))
 	flesh.blend_mode = BLEND_INSET_OVERLAY
 	H.add_overlay(flesh)
 	RegisterSignal(H, COMSIG_LIVING_REVIVE, PROC_REF(OnRevive))

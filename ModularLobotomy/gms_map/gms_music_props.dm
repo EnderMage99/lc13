@@ -11,25 +11,25 @@
 /// One tile wide and three tall. Repeat along the floor row under a north wall; they join without a seam.
 /obj/structure/gms_prop/organ_pipes
 	name = "organ pipes"
-	icon = 'icons/obj/gms/gms_music_pipes.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_music_pipes.dmi'
 	icon_state = "pipes"
 
 /// The centre of the organ, six tiles wide. Its edges continue the pipe rank on either side.
 /obj/structure/gms_prop/organ
 	name = "great organ"
-	icon = 'icons/obj/gms/gms_music_organ.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_music_organ.dmi'
 	icon_state = "organ"
 	bound_width = 192
 
 /obj/structure/gms_prop/pipe_column
 	name = "pipe column"
-	icon = 'icons/obj/gms/gms_music_column.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_music_column.dmi'
 	icon_state = "column"
 
 // Scattered toy blocks. They can be walked over.
 /obj/structure/gms_prop/block
 	name = "letter block"
-	icon = 'icons/obj/gms/gms_music_blocks.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_music_blocks.dmi'
 	icon_state = "block_a"
 	density = FALSE
 	layer = LOW_OBJ_LAYER

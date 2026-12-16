@@ -4,7 +4,7 @@
 /mob/living/simple_animal/hostile/gms_foe/third_floor_manager
 	name = "3rd Floor Manager"
 	desc = "A towering figure in a striped tent of a coat, a birdcage swinging from one hand. Something inside it is humming."
-	icon = 'icons/mob/gms/gms_192x192.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_192x192.dmi'
 	icon_state = "third_floor_manager"
 	icon_living = "third_floor_manager"
 	icon_dead = "third_floor_manager_dead"
@@ -41,7 +41,7 @@
 	/// How long the walk animation keeps playing after each step, so it runs on between steps.
 	var/walk_hold = 5
 	/// His raise and drop poses are on a 256x256 sheet, standing on its bottom row like his own sprite.
-	var/attack_icon = 'icons/mob/gms/gms_256x256.dmi'
+	var/attack_icon = 'icons/GMS-Temp/mobs/gms_256x256.dmi'
 	var/attack_shift_x = -112
 	var/windup_sound = 'ModularLobotomy/_Lobotomysounds/gms/leatherfather_windup.ogg'
 	var/hit_sound = 'ModularLobotomy/_Lobotomysounds/gms/leatherfather_slam.ogg'
@@ -766,7 +766,7 @@
 /// The light that bursts up round the 3rd Floor Manager when he slams the floor. The sprite is 320x320, centred on
 /// his tile, and scaled up so it reaches as far as the slam does.
 /obj/effect/temp_visual/gms_manager_slam
-	icon = 'icons/mob/gms/gms_320x320.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_320x320.dmi'
 	icon_state = "third_floor_manager_slam"
 	duration = 0.9 SECONDS
 	randomdir = FALSE

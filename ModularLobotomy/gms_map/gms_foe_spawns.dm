@@ -5,7 +5,7 @@ GLOBAL_LIST_EMPTY(gms_foe_spawns)
 /// Spawns its foe_type on itself. Keeps track of the foe it spawned, so a respawn replaces it instead of adding another.
 /obj/effect/landmark/gms_foe_spawn
 	name = "foe spawn"
-	icon = 'icons/effects/gms_landmarks.dmi'
+	icon = 'icons/GMS-Temp/effects/gms_landmarks.dmi'
 	icon_state = "x"
 	var/foe_type
 	/// The foe it last spawned, until that foe is deleted.

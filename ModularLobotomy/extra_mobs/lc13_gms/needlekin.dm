@@ -4,7 +4,7 @@
 /mob/living/simple_animal/hostile/gms_foe/needlekin
 	name = "green needlekin"
 	desc = "A tiny hooded figure leaning on a needle taller than it is. Its eyes are two pinpricks of light."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "green_needlekin"
 	icon_living = "green_needlekin"
 	icon_dead = "green_needlekin_dead"
@@ -137,7 +137,7 @@
 /atom/movable/screen/alert/status_effect/naildle
 	name = "Naildle"
 	desc = "Needles are pinned into you. When you are hurt they drive deeper, dealing extra RED damage for each one."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "needlekin_naildle"
 
 /datum/status_effect/stacking/naildle/on_apply()
@@ -176,7 +176,7 @@
 	owner.cut_overlay(pins)
 	var/stage = clamp(CEILING(stacks * needle_stages / max_stacks, 1), 1, needle_stages)
 	// Over clothing, under anything held, like the needles left in a needlekin's kill.
-	pins = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "needlekin_needles_[stage]", -(HANDS_LAYER + 0.5))
+	pins = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "needlekin_needles_[stage]", -(HANDS_LAYER + 0.5))
 	owner.add_overlay(pins)
 
 /datum/status_effect/stacking/naildle/proc/OnDamaged(datum/source, damage_amount, damage_type, def_zone, damage_source, flags, attack_type)

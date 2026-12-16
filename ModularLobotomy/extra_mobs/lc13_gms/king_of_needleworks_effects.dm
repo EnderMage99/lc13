@@ -35,7 +35,7 @@
 /atom/movable/screen/alert/status_effect/gms_taxidermized
 	name = "Taxidermized"
 	desc = "Needles pin you in place like a specimen. You cannot move."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "king_of_needleworks_taxidermized"
 
 // Pinning them through takes all their Naildle, and no more can go in while it lasts (GmsAddNaildle()).
@@ -43,7 +43,7 @@
 	owner.remove_status_effect(/datum/status_effect/stacking/naildle)
 	ADD_TRAIT(owner, TRAIT_IMMOBILIZED, id)
 	// Over clothing, under anything held, like Naildle's needles.
-	pins = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "king_of_needleworks_taxidermy_pins", -(HANDS_LAYER + 0.5))
+	pins = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "king_of_needleworks_taxidermy_pins", -(HANDS_LAYER + 0.5))
 	owner.add_overlay(pins)
 	return TRUE
 
@@ -83,7 +83,7 @@
 /atom/movable/screen/alert/status_effect/gms_tongue_pinning
 	name = "Tongue-pinning Needle"
 	desc = "Needles hang over your head. Every step you take draws them closer; stand still and they drift away."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "king_of_needleworks_tongue_pinning"
 
 /datum/status_effect/gms_tongue_pinning/on_creation(mob/living/new_owner, mob/living/set_by)
@@ -183,14 +183,14 @@
 
 /// One Tongue-pinning needle, hung over its bearer.
 /obj/effect/gms_tongue_needle
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	anchored = TRUE
 	layer = ABOVE_MOB_LAYER
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 
 /// A Tongue-pinning needle's strike or fade, left where it hung.
 /obj/effect/temp_visual/gms_tongue_needle
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	duration = 0.5 SECONDS
 	randomdir = FALSE
 
@@ -204,7 +204,7 @@
 /// first, walls included; whatever it hits, the needlekin dies there.
 /obj/projectile/gms_thrown_needlekin
 	name = "thrown needlekin"
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "green_needlekin"
 	nondirectional_sprite = TRUE
 	damage = 60
@@ -221,7 +221,7 @@
 /obj/projectile/gms_thrown_needlekin/proc/Carry(mob/living/simple_animal/hostile/gms_foe/needlekin/N)
 	needlekin = N
 	icon_state = N.icon_living
-	add_overlay(mutable_appearance('icons/mob/gms/gms_32x32.dmi', "king_of_needleworks_lift_aura"))
+	add_overlay(mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "king_of_needleworks_lift_aura"))
 	N.forceMove(src)
 
 /obj/projectile/gms_thrown_needlekin/prehit_pierce(atom/A)
@@ -277,7 +277,7 @@
 /// A burst from the King's wand as a charge ends, in `state`. The sprite is 128x128, centred on the wand's star where
 /// it is at the end of his raise.
 /obj/effect/temp_visual/gms_king_flash
-	icon = 'icons/mob/gms/gms_128x128.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_128x128.dmi'
 	duration = 0.8 SECONDS
 	randomdir = FALSE
 	pixel_x = -78
@@ -291,7 +291,7 @@
 
 /// The glow where a summoned needlekin is about to appear.
 /obj/effect/temp_visual/gms_king_spawn
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "king_of_needleworks_summon_spawn"
 	duration = 0.6 SECONDS
 	randomdir = FALSE
@@ -299,7 +299,7 @@
 
 /// One needle of a rain, dropping `drop` pixels onto the point it lands at over `fall_time`.
 /obj/effect/temp_visual/gms_falling_needle
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	randomdir = FALSE
 
 /obj/effect/temp_visual/gms_falling_needle/Initialize(mapload, prefix, offset_x, offset_y, fall_time, drop)
@@ -314,7 +314,7 @@
 /// the first few to land stay, kept_needles (lowest, highest) of them. It lasts `life` and fades over its last
 /// fade_time.
 /obj/effect/temp_visual/gms_needle_bed
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	randomdir = FALSE
 	layer = BELOW_MOB_LAYER
 	var/fade_time = 0.5 SECONDS

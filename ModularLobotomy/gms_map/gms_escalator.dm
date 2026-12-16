@@ -6,7 +6,7 @@ GLOBAL_LIST_EMPTY(gms_escalators)
 /obj/structure/gms_escalator
 	name = "escalator"
 	desc = "Its steps climb toward the floor above, and never stop."
-	icon = 'icons/obj/gms/gms_escalator_up.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_escalator_up.dmi'
 	icon_state = "up"
 	anchored = TRUE
 	density = FALSE
@@ -92,14 +92,14 @@ GLOBAL_LIST_EMPTY(gms_escalators)
 /// Front view going down, 3x5 tiles, darkening as it sinks.
 /obj/structure/gms_escalator/down
 	desc = "Its steps sink into the dark of the floor below."
-	icon = 'icons/obj/gms/gms_escalator_down.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_escalator_down.dmi'
 	icon_state = "down"
 	travel = DOWN
 
 /// Side view with its high end to the west, 6x3 tiles. Placed on the bottom left tile of its body; the shadow hangs below.
 /// You get on from the east, at the low end.
 /obj/structure/gms_escalator/side
-	icon = 'icons/obj/gms/gms_escalator_side.dmi'
+	icon = 'icons/GMS-Temp/objects/gms_escalator_side.dmi'
 	icon_state = "west"
 	pixel_y = -32
 	landing = list(5, 0)

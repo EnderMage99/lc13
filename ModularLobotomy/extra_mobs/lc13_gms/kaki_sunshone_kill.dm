@@ -91,7 +91,7 @@
 	thirsty_arm = NewArm(thirsty, "thirsty_kaki_sunshone_kill_arm")
 	// Drawn only over the head's own pixels, so it darkens the face without spilling past it.
 	shadow = new
-	shadow.icon = 'icons/mob/gms/gms_32x32.dmi'
+	shadow.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	shadow.icon_state = "mobile_go_spin_kill_shadow"
 	shadow.blend_mode = BLEND_INSET_OVERLAY
 	shadow.alpha = 0
@@ -110,7 +110,7 @@
 /// A loose arm hung off a kaki, so it leans and moves with them.
 /datum/gms_kill_sequence/kaki_sunshone/proc/NewArm(obj/effect/gms_kill_visual/kaki, state)
 	var/obj/effect/gms_kill_visual/arm = new
-	arm.icon = 'icons/mob/gms/gms_32x32.dmi'
+	arm.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	arm.icon_state = state
 	arm.dir = kaki.dir
 	arm.vis_flags = VIS_INHERIT_PLANE

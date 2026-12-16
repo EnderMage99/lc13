@@ -60,7 +60,7 @@
 	. = ..()
 	// Drawn only over the scan's own pixels, so it darkens the head without spilling past it.
 	shadow = new
-	shadow.icon = 'icons/mob/gms/gms_32x32.dmi'
+	shadow.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	shadow.icon_state = "mobile_go_spin_kill_shadow"
 	shadow.blend_mode = BLEND_INSET_OVERLAY
 	shadow.alpha = 0
@@ -68,7 +68,7 @@
 	head.vis_contents += shadow
 	// Rides on the chest part, so it turns and falls with it; hidden until the top bursts out.
 	hole = new
-	hole.icon = 'icons/mob/gms/gms_32x32.dmi'
+	hole.icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	hole.icon_state = "mobile_go_spin_chest_hole"
 	hole.alpha = 0
 	var/obj/effect/gms_kill_visual/chest = parts["chest"]
@@ -188,7 +188,7 @@
 	if(!ishuman(parent))
 		return COMPONENT_INCOMPATIBLE
 	// Over clothing and belts, under anything held.
-	hole = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "mobile_go_spin_chest_hole", -(HANDS_LAYER + 0.5))
+	hole = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "mobile_go_spin_chest_hole", -(HANDS_LAYER + 0.5))
 	var/mob/living/carbon/human/H = parent
 	H.add_overlay(hole)
 	RegisterSignal(H, COMSIG_LIVING_REVIVE, PROC_REF(OnRevive))

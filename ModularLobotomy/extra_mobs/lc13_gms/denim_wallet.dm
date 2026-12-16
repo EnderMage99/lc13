@@ -3,7 +3,7 @@
 /mob/living/simple_animal/hostile/gms_foe/denim_wallet
 	name = "denim wallet"
 	desc = "A fat denim wallet, stitched shut. It sits very still, and it is watching the aisle."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "denim_wallet"
 	icon_living = "denim_wallet"
 	icon_dead = "denim_wallet_dead"
@@ -227,7 +227,7 @@
 
 /// Dust kicked up on each tile a charging denim wallet leaves behind. It fades in, swells and fades away.
 /obj/effect/temp_visual/gms_wallet_dust
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "denim_wallet_dust"
 	duration = 0.4 SECONDS
 	randomdir = FALSE
@@ -243,7 +243,7 @@
 /// A heavier burst of dust when a charging denim wallet crashes into a wall or a body. It flies off in its dir,
 /// away from what was hit. The sprite is 64x64, centred on the tile.
 /obj/effect/temp_visual/gms_wallet_impact
-	icon = 'icons/mob/gms/gms_64x64.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_64x64.dmi'
 	icon_state = "denim_wallet_impact"
 	duration = 0.4 SECONDS
 	randomdir = FALSE
@@ -254,7 +254,7 @@
 
 /// The blue flash a denim wallet gives off when its charge ends. The sprite is 96x96, centred on the tile.
 /obj/effect/temp_visual/gms_wallet_flash
-	icon = 'icons/mob/gms/gms_96x96.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_96x96.dmi'
 	icon_state = "denim_wallet_flash"
 	duration = 0.4 SECONDS
 	randomdir = FALSE

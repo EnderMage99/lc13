@@ -4,7 +4,7 @@
 /mob/living/simple_animal/hostile/gms_foe/mobile_go_spin
 	name = "Mobile-Go-Spin"
 	desc = "A spinning top dressed as a jester, all cones and ruffles. Whichever face is at the front is watching you."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "mobile_go_spin"
 	icon_living = "mobile_go_spin"
 	icon_dead = "mobile_go_spin_dead"
@@ -153,7 +153,7 @@
 
 /// A teal or yellow sparkle left on a tile the Mobile-Go-Spin dashed across, set somewhere random on the tile.
 /obj/effect/temp_visual/gms_spin_sparkle
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "mobile_go_spin_sparkle_teal"
 	duration = 1 SECONDS
 	randomdir = FALSE
@@ -168,7 +168,7 @@
 
 /// The smoky haze a dashing Mobile-Go-Spin leaves behind it.
 /obj/effect/temp_visual/gms_spin_haze
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "mobile_go_spin_haze"
 	duration = 0.8 SECONDS
 	randomdir = FALSE
@@ -195,7 +195,7 @@
 /// The dust that swirls around a Mobile-Go-Spin while it winds up a dash.
 /obj/effect/gms_spin_cloud
 	name = "swirling dust"
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "mobile_go_spin_cloud"
 	anchored = TRUE
 	layer = BELOW_MOB_LAYER

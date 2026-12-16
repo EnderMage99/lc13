@@ -4,7 +4,7 @@
 /mob/living/simple_animal/hostile/gms_foe/taste_tester
 	name = "mouth taste tester"
 	desc = "A hooded figure with a mouth for a face and a basket of meat on its back. It keeps its distance, and throws."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "mouth_taste_tester"
 	icon_living = "mouth_taste_tester"
 	icon_dead = "mouth_taste_tester_dead"
@@ -53,7 +53,7 @@
 /// leaves them in crit, starts the thrower's kill sequence.
 /obj/projectile/gms_tester
 	name = "chunk of meat"
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "taste_tester_meat"
 	damage = 15
 	damage_type = RED_DAMAGE
@@ -205,7 +205,7 @@
 
 /// A splash of blood on one tile of a meat ball's burst.
 /obj/effect/temp_visual/gms_tester_burst
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "taste_tester_burst"
 	duration = 0.5 SECONDS
 	randomdir = FALSE

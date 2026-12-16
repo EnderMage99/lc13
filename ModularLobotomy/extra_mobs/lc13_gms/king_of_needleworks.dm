@@ -5,7 +5,7 @@
 /mob/living/simple_animal/hostile/gms_foe/king_of_needleworks
 	name = "King of Needleworks"
 	desc = "A towering wooden mannequin in a jagged golden crown, draped in great patterned robes. A star glints on the end of its wand."
-	icon = 'icons/mob/gms/gms_128x128.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_128x128.dmi'
 	icon_state = "king_of_needleworks"
 	icon_living = "king_of_needleworks"
 	icon_dead = "king_of_needleworks"
@@ -146,8 +146,8 @@
 
 /mob/living/simple_animal/hostile/gms_foe/king_of_needleworks/Initialize()
 	. = ..()
-	aura = mutable_appearance('icons/mob/gms/gms_32x32.dmi', "king_of_needleworks_lift_aura", ABOVE_MOB_LAYER)
-	devour_aura = mutable_appearance('icons/mob/gms/gms_64x64.dmi', "king_of_needleworks_devour_aura", ABOVE_MOB_LAYER)
+	aura = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', "king_of_needleworks_lift_aura", ABOVE_MOB_LAYER)
+	devour_aura = mutable_appearance('icons/GMS-Temp/mobs/gms_64x64.dmi', "king_of_needleworks_devour_aura", ABOVE_MOB_LAYER)
 	devour_aura.pixel_x = devour_aura_shift
 	devour_aura.pixel_y = devour_aura_shift
 

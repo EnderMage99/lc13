@@ -3,7 +3,7 @@
 /mob/living/simple_animal/hostile/gms_foe/kaki_sunshone
 	name = "sunshone hungry kaki"
 	desc = "A hooded figure in a long dark coat, its shirt stained with old blood. It walks straight for you."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "hungry_kaki_sunshone"
 	icon_living = "hungry_kaki_sunshone"
 	icon_dead = "hungry_kaki_sunshone_dead"

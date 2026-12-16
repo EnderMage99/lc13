@@ -4,7 +4,7 @@
 	name = "Leatherfather"
 	desc = "A tall, hunched figure of old stitched leather, hands hanging at its sides. It does not walk anywhere."
 	// About 39 px tall at the Kakis' scale, so it is drawn on a 48x48 canvas, centred on its tile.
-	icon = 'icons/mob/gms/gms_48x48.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_48x48.dmi'
 	icon_state = "leatherfather"
 	icon_living = "leatherfather"
 	icon_dead = "leatherfather_dead"
@@ -86,7 +86,7 @@
 	// flashes red. Then it settles back down.
 	new /obj/effect/temp_visual/gms_leatherfather_flare(get_turf(src))
 	new /obj/effect/temp_visual/gms_leatherfather_dust(get_turf(src))
-	icon = 'icons/mob/gms/gms_64x64.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_64x64.dmi'
 	icon_state = "leatherfather_expand"
 	pixel_x = expand_pixel_x
 	animate(src, color = "#ff5a48", time = 1)
@@ -124,7 +124,7 @@
 
 /// The red flash on each tile a Leatherfather slams.
 /obj/effect/temp_visual/gms_leatherfather_strike
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "leatherfather_strike"
 	duration = 0.5 SECONDS
 	randomdir = FALSE
@@ -132,7 +132,7 @@
 
 /// The star that flares on a Leatherfather's chest as it slams.
 /obj/effect/temp_visual/gms_leatherfather_flare
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "leatherfather_flare"
 	duration = 0.5 SECONDS
 	randomdir = FALSE
@@ -142,7 +142,7 @@
 
 /// The red dust that bursts out round a Leatherfather as it slams. The sprite is 64x64, centred on its tile.
 /obj/effect/temp_visual/gms_leatherfather_dust
-	icon = 'icons/mob/gms/gms_64x64.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_64x64.dmi'
 	icon_state = "leatherfather_dust"
 	duration = 0.8 SECONDS
 	randomdir = FALSE

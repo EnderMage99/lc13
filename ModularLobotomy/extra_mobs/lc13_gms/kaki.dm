@@ -3,7 +3,7 @@
 /mob/living/simple_animal/hostile/gms_foe/kaki
 	name = "hungry kaki"
 	desc = "A hooded shopper hugging something to its chest. It shies away the moment it notices you."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "hungry_kaki"
 	icon_living = "hungry_kaki"
 	icon_dead = "hungry_kaki_dead"

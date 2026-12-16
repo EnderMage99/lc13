@@ -7,7 +7,7 @@
 	name = "eyeballs"
 	singular_name = "eyeball"
 	desc = "Gold coins stamped with an open eye. The Magasin takes them, and so does everyone in it."
-	icon = 'icons/obj/gms/gms_eyeballs.dmi'
+	icon = 'icons/GMS-Temp/items/gms_eyeballs.dmi'
 	icon_state = "eyeball"
 	max_amount = 30
 	novariants = FALSE
@@ -110,7 +110,7 @@
 /obj/item/gms_eyeball_bottle
 	name = "eyeball bottle"
 	desc = "A corked glass bottle for keeping eyeballs in. The coins inside all seem to look back at you."
-	icon = 'icons/obj/gms/gms_eyeballs.dmi'
+	icon = 'icons/GMS-Temp/items/gms_eyeballs.dmi'
 	icon_state = "eyeball_bottle"
 	w_class = WEIGHT_CLASS_NORMAL
 	slot_flags = ITEM_SLOT_BELT | ITEM_SLOT_POCKETS

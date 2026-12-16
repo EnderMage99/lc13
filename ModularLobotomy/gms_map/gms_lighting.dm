@@ -11,7 +11,7 @@
 /obj/effect/gms_ceiling_light
 	name = "ceiling light"
 	desc = "Light falls here from somewhere high above."
-	icon = 'icons/effects/gms_ceiling_light.dmi'
+	icon = 'icons/GMS-Temp/effects/gms_ceiling_light.dmi'
 	icon_state = "light"
 	anchored = TRUE
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT

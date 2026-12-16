@@ -4,7 +4,7 @@
 /obj/structure/gms_birdcage
 	name = "birdcage"
 	desc = "A tall iron birdcage, big enough for a person. The door has no handle on the inside."
-	icon = 'icons/mob/gms/gms_96x96.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_96x96.dmi'
 	icon_state = "third_floor_manager_cage"
 	// The 96x96 cage is centred on its tile, with its floor ring at the feet of whoever stands inside.
 	pixel_x = -32
@@ -73,7 +73,7 @@
 /// The great ring of blue light that bursts out of the 3rd Floor Manager when his bird's song ends. The sprite is
 /// 192x192, centred on his tile.
 /obj/effect/temp_visual/gms_manager_burst
-	icon = 'icons/mob/gms/gms_192x192.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_192x192.dmi'
 	icon_state = "third_floor_manager_burst_blue"
 	duration = 1.3 SECONDS
 	randomdir = FALSE

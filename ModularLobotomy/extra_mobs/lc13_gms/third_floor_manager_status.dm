@@ -26,7 +26,7 @@
 /// `head_drop` is how far the middle of the head sits below the top of the sprite.
 /proc/GmsHeadAura(mob/living/L, state, head_drop = 5)
 	var/icon/I = icon(L.icon)
-	var/mutable_appearance/aura = mutable_appearance('icons/mob/gms/gms_32x32.dmi', state, ABOVE_MOB_LAYER)
+	var/mutable_appearance/aura = mutable_appearance('icons/GMS-Temp/mobs/gms_32x32.dmi', state, ABOVE_MOB_LAYER)
 	aura.pixel_x = (I.Width() - world.icon_size) / 2
 	aura.pixel_y = I.Height() - world.icon_size / 2 - head_drop
 	return aura
@@ -53,7 +53,7 @@
 /atom/movable/screen/alert/status_effect/gms_guarded_caution
 	name = "Guarded Caution"
 	desc = "The 3rd Floor Manager is wary of you. His attacks deal 5% more damage to you for each stack. At 10 stacks, his bird may sing for you."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "third_floor_manager_guarded_caution"
 
 /datum/status_effect/stacking/gms_guarded_caution/on_apply()
@@ -115,7 +115,7 @@
 /atom/movable/screen/alert/status_effect/gms_gratitude
 	name = "Gratitude for Listening"
 	desc = "The 3rd Floor Manager's guard is down to you. Your attacks deal 5 times the damage to him. Each melee hit on him spends a stack; go 10 seconds without one and it builds up, then fades."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "third_floor_manager_gratitude_for_listening"
 
 /datum/status_effect/stacking/gms_gratitude/on_apply()
@@ -197,7 +197,7 @@
 /atom/movable/screen/alert/status_effect/gms_horribly_infinite_replay
 	name = "Horribly Infinite Replay"
 	desc = "The bird's song will not stop. You deal 50% less damage. When it ends, you come back to your senses, and take damage equal to half your max health."
-	icon = 'icons/mob/gms/gms_32x32.dmi'
+	icon = 'icons/GMS-Temp/mobs/gms_32x32.dmi'
 	icon_state = "third_floor_manager_horribly_infinite_replay"
 
 /datum/status_effect/gms_horribly_infinite_replay/on_apply()
