@@ -93,3 +93,43 @@
 	name = "floor"
 	icon_state = "obsidian_00"
 	base_icon_state = "obsidian"
+
+// Dungeon region walls and floors (workspace/docs/lc13/grand_magasin_sisyphe/REGIONS.md).
+/turf/closed/indestructible/reinforced/gms/music
+	icon = 'icons/turf/walls/gms_music.dmi'
+	icon_state = "music-0"
+	base_icon_state = "music"
+
+/turf/closed/indestructible/reinforced/gms/butcher
+	icon = 'icons/turf/walls/gms_butcher.dmi'
+	icon_state = "butcher-0"
+	base_icon_state = "butcher"
+
+/turf/closed/indestructible/reinforced/gms/village
+	icon = 'icons/turf/walls/gms_village.dmi'
+	icon_state = "village-0"
+	base_icon_state = "village"
+
+/turf/closed/indestructible/reinforced/gms/needle
+	icon = 'icons/turf/walls/gms_needle.dmi'
+	icon_state = "needle-0"
+	base_icon_state = "needle"
+
+/turf/open/indestructible/gms/plate
+	name = "floor plates"
+	icon_state = "plate"
+
+/turf/open/indestructible/gms/tiled/bloodfloor
+	name = "stained floor"
+	icon_state = "bloodfloor_00"
+	base_icon_state = "bloodfloor"
+
+/turf/open/indestructible/gms/tiled/asphalt
+	name = "pavement"
+	icon_state = "asphalt_00"
+	base_icon_state = "asphalt"
+
+/turf/open/indestructible/gms/tiled/weave
+	name = "floor"
+	icon_state = "weave_00"
+	base_icon_state = "weave"

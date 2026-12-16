@@ -4654,6 +4654,7 @@
 #include "ModularLobotomy\gms_map\gms_foe_spawns.dm"
 #include "ModularLobotomy\gms_map\gms_generator.dm"
 #include "ModularLobotomy\gms_map\gms_lighting.dm"
+#include "ModularLobotomy\gms_map\gms_music_props.dm"
 #include "ModularLobotomy\gms_map\gms_rooms.dm"
 #include "ModularLobotomy\gms_map\gms_turfs.dm"
 #include "ModularLobotomy\hiding\abnormality.dm"
