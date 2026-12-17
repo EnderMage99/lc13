@@ -162,14 +162,19 @@
 	icon_state = "lantern_territory"
 	alpha = 0
 
-/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateEyes()
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateAtmosphere()
 	for(var/mob/living/carbon/human/person in GLOB.human_list)
 		if(person.stat == DEAD || !territory.Contains(get_turf(person)))
-			person.clear_fullscreen("lantern_eye")
 			person.clear_fullscreen("lantern_atmosphere")
 			continue
 		var/atom/movable/screen/fullscreen/lantern_atmosphere/atmosphere = person.overlay_fullscreen("lantern_atmosphere", /atom/movable/screen/fullscreen/lantern_atmosphere)
 		animate(atmosphere, alpha = 255, time = pulse_interval)
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateEyes()
+	for(var/mob/living/carbon/human/person in GLOB.human_list)
+		if(person.stat == DEAD || !territory.Contains(get_turf(person)))
+			person.clear_fullscreen("lantern_eye")
+			continue
 		var/level = awareness[person.real_name]
 		var/stage = level >= awareness_max ? eye_stages + 1 : 1 + round(level / awareness_max * eye_stages)
 		var/atom/movable/screen/fullscreen/lantern_eye/eye = person.overlay_fullscreen("lantern_eye", /atom/movable/screen/fullscreen/lantern_eye, stage)
