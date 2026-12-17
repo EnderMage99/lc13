@@ -11,6 +11,12 @@
 	GainAwareness()
 	UpdateHunt()
 	UpdateEyes()
+	SpawnHusks()
+	BurnFragments()
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/BurnFragments()
+	for(var/obj/item/lantern_fragment/fragment in view(burn_range, src))
+		fragment.fire_act()
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/Burn(mob/living/carbon/human/victim)
 	var/distance = max(1, get_dist(src, victim))

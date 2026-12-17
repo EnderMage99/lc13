@@ -44,7 +44,7 @@
 	var/list/awareness = list()
 	var/awareness_max = 100
 	var/awareness_dark = 0.1
-	var/awareness_gain = 10
+	var/awareness_gain = 5
 	var/awareness_decay = 10
 	var/eye_stages = 6
 	var/mob/living/carbon/human/hunted
@@ -61,6 +61,15 @@
 	var/follow_distance = 15
 	var/follow_timer
 	var/obj/effect/temp_visual/lantern_follow/follow_warning
+	var/list/faction_types = list(
+		/datum/lantern_faction/office,
+		/datum/lantern_faction/rats,
+		/datum/lantern_faction/workshop,
+	)
+	var/list/factions = list()
+	var/npc_husk_max = 12
+	var/husk_spawn_cooldown = 0
+	var/husk_spawn_cooldown_time = 6 SECONDS
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/Initialize(mapload)
 	. = ..()
@@ -70,6 +79,8 @@
 	Hide()
 	UpdateFog()
 	LimitGrowth()
+	for(var/faction_type in faction_types)
+		factions += new faction_type
 	addtimer(CALLBACK(src, PROC_REF(FlickerFixtures)), flicker_interval, TIMER_LOOP)
 	addtimer(CALLBACK(src, PROC_REF(Pulse)), pulse_interval, TIMER_LOOP)
 
