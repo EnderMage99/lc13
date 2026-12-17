@@ -1,3 +1,29 @@
+/* Aphonia is a sound based distortion, fouces around messing around with radios, and punishing people who speak within it's territory.
+
+Part 1: Territory
+	While within it's territory, all of the radios will mute themselves, which will make communicating the clues the
+players find a lot harder. However, also normally speaking will also be dangerous, as it will mark the speaker as
+recorded, and will save the tile they were standing on, as the next spot Aphonia will patrol. It will be aggressive
+towards any recorded humans. Players can avoid getting recorded by whispering, but that will also make sharing information more hard.
+
+Part 2: Combat
+	Combat is pretty simple, it shares a lot of moves from Knight of Despair, on how it fires it's projectiles.
+However, the unique thing about it's projectiles is that they have a chance for force the target to scream, adding to
+their recorded stacks. Each stack also increases the amount of damage the projectiles deal by 5. Also, they are able to bounce a few times.
+The only way to remove recorded stacks is by leaving the territory.
+
+Part 3: Puzzle
+	Now this one is a bit hard to connect, I would say but every few minutes (depending on the stage), it will send out a broadcast of the
+next song it has within it's var/list/song_lines, going through them in order. Anyone on the same z-level with a working radio will hear it.
+One of the song's lines is bleeped out, and it hides a random word. In order to find out to keyword, you need to be near Aphonia during the
+broadcast, since it will also sing the same song out loud at the same time, and their song would not have the bleeped out word. So if you
+cross reference those 2, you can find out which word got bleeped
+
+Then, you just need to find the battery, check which song it is connected to, and then say the word that was bleeped out within that song.
+That will turn off the battery, and weaken their resistances. Once all 3 batteries are down, a staticly room will be revealed.
+That room will hold a paper report, that will have the name of the distortion, and then you can say their name to undistort them.
+*/
+
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia
 	name = "???"
 	desc = "A floating drone ringed in pale purple light. The core in its chest blinks like a recording light."
@@ -22,26 +48,40 @@
 	egoist_names = list("Mira Kessel", "Joon Halloway", "Esther Vane", "Lio Marchetti", "Dana Okafor")
 	ranged = TRUE
 	ranged_cooldown_time = 2 SECONDS
+	// Radios that are currented turned off, they will be turned back on when leaving the territory.
 	var/list/muted_radios = list()
+	// All of the humans that are within the territory, and we are keeping track of their messages
 	var/list/listening = list()
+	// Which emotes will cause you to get recorded
 	var/list/record_emotes = list("scream", "laugh", "screams", "laughs")
+	// How much recorded status effects gained when making a record_emotes emote
 	var/speech_stacks = 1
-	var/hearing_mods_index = 7
 	var/list/heard_turfs = list()
+	// Max amount of heard_turfs, the turfs where someone spoke and a protized to patrol
 	var/max_heard_turfs = 10
+	// How much recorded status effects gained when making a record_emotes emote
 	var/emote_stacks = 2
+	// Min chance to scream when hit by the distortion's projectile
 	var/scream_min_chance = 10
+	// The names of all of the humans, that the distortion has taken the tongue of.
 	var/list/taken_names = list()
 	var/tongue_windup = 2 SECONDS
+	// Delay before firing it's projectiles
 	var/disk_telegraph = 0.3 SECONDS
+	// Delay before firing any of it's abilities.
 	var/large_telegraph = 1.5 SECONDS
 	var/shots_fired = 0
+	// Feedback is the rapid fire attack, where they shoot a bunch of projectiles.
+	// feedback_every is after how many normal projectiles, does it do before triggering feedback
 	var/feedback_every = 5
 	var/feedback_disks = 8
 	var/feedback_spread = 40
 	var/feedback_delay = 0.2 SECONDS
+	// Ring is another attack, which has a cooldown.
 	var/ring_cooldown = 0
 	var/ring_cooldown_time = 4 SECONDS
+	// The main list of songs it has, that the players will need to decipher, which word is beeped out.
+	// Each line has a %WORD%, which is replaced by a random word, within the song_words list.
 	var/list/song_lines = list(
 		"Whole Again" = list(
 			"Every %WORD% the City gave you,",
@@ -62,6 +102,8 @@
 			"so sleep %WORD%, sleep tonight.",
 		),
 	)
+	// The first list of words within a song, is the random words that can be picked for the first line
+	// the second list is for the second line, ect...
 	var/list/song_words = list(
 		"Whole Again" = list(
 			list("cut", "scar", "wound", "burn", "blow"),
@@ -90,10 +132,8 @@
 	var/line_delay = 5 SECONDS
 	var/broadcasting = FALSE
 	var/next_broadcast = 0
+	var/broadcast_index = 0
 	var/list/broadcast_intervals = list(3 MINUTES, 2.5 MINUTES, 2 MINUTES, 1.5 MINUTES)
-	var/singing = FALSE
-	var/next_song = 0
-	var/song_cooldown = 1 MINUTES
 	var/pause_mark = "..."
 	var/pause_chance = 25
 	var/list/barrier_resistances = list(
@@ -105,6 +145,7 @@
 	var/list/barrier_alpha = list(0, 85, 170, 255)
 	var/batteries_left = 3
 	var/mutable_appearance/barrier_overlay
+	// A list of attackers, and the world time until they can be shocked again when attacking the distortion.
 	var/list/next_shock = list()
 	var/shock_damage = 15
 	var/shock_scream_bonus = 20
@@ -143,13 +184,13 @@
 		return
 	if(undistorting)
 		return
-	RestoreRadios()
-	MuteRadios()
-	TrackSpeakers()
-	SeekTongue()
-	CheckBroadcast()
-	ForgetDownedProvokers()
-	ClearShockCooldowns()
+	RestoreRadios() // This checks every radio we have turned off, and if it's not on our territoy, we turn it back on
+	TrackSpeakers() // Checks for humans within our territoy, adds them to a list
+	MuteRadios() // Checks humans within the above list, to mute their radios
+	SeekTongue() // Checks if there is a dead carbon body nearby, to start collecting it's voice
+	CheckBroadcast() // Checks if the broadcast is off cooldown, if it is, start broadcasting to all humans
+	ForgetDownedProvokers() // Checks the provked list, if the mob in it is dead, if they are they are removed from being proked list
+	ClearShockCooldowns() // Checks each mob in next_shock, and if their cooldown time is smaller then world time, remove them from the list.
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/Move()
 	if(!can_act)
@@ -178,6 +219,8 @@
 	converted.Cut()
 	return ..()
 
+// Mainly, it checks if the target has provoked it (by attacking it directly), or has the aphonia_recorded status effect.
+// So it will not target people who have not made a sound within it's territory.
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/CanAttack(atom/the_target)
 	. = ..()
 	if(!.)
@@ -191,6 +234,7 @@
 		return
 	return FALSE
 
+// Attacking it will add the target to provoked_by list, allow it to target them whenever.
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/PostDamageReaction(damage_amount, damage_type, source, attack_type)
 	. = ..()
 	Provoke(source)
@@ -258,9 +302,7 @@
 
 // TERRITORY RADIO GIMMICK SECTION, START
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/MuteRadios()
-	for(var/mob/living/carbon/human/H in GLOB.human_list)
-		if(!territory.Contains(get_turf(H)))
-			continue
+	for(var/mob/living/carbon/human/H in listening)
 		for(var/obj/item/radio/R in H.get_all_contents_type(/obj/item/radio))
 			if(!R.on)
 				continue
@@ -314,7 +356,7 @@
 	SIGNAL_HANDLER
 	if(hearing_args[HEARING_SPEAKER] != hearer)
 		return
-	var/list/message_mods = hearing_args[hearing_mods_index]
+	var/list/message_mods = hearing_args[7]
 	if(message_mods[WHISPER_MODE])
 		return
 	AddRecorded(hearer, speech_stacks)
@@ -352,7 +394,7 @@
 	chance = max(scream_min_chance, chance)
 	if(!prob(chance))
 		return
-	H.emote("scream")
+	H.emote("screams")
 
 // TERRITORY SPEECH SECTION, END
 
@@ -441,28 +483,6 @@
 	for(var/attacker in next_shock)
 		if(next_shock[attacker] <= world.time)
 			next_shock -= attacker
-
-/mob/living/simple_animal/hostile/distortion/advanced/aphonia/GiveTarget(atom/new_target)
-	. = ..()
-	if(!target)
-		return
-	if(singing)
-		return
-	if(next_song > world.time)
-		return
-	next_song = world.time + song_cooldown
-	INVOKE_ASYNC(src, PROC_REF(Sing))
-
-/mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Sing()
-	singing = TRUE
-	var/title = pick(song_lines)
-	SingLine("\[[title]\]")
-	var/list/lines = song_lines[title]
-	var/list/fill = song_fill[title]
-	for(var/i in 1 to length(lines))
-		SLEEP_CHECK_DEATH(line_delay)
-		SingLine(SungLine(lines[i], fill[i]))
-	singing = FALSE
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/SungLine(line, word)
 	var/split = findtext(line, blank_marker)
@@ -561,14 +581,18 @@
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/Broadcast()
 	broadcasting = TRUE
-	var/title = pick(song_lines)
+	broadcast_index = broadcast_index % length(song_lines) + 1
+	var/title = song_lines[broadcast_index]
 	for(var/mob/living/carbon/human/H in RadioListeners())
 		to_chat(H, span_notice("Your radio crackles. An old ad comes through, one that stopped airing years ago."))
 	SendRadioLine("\[K Corp - edited for broadcast\] [title]")
+	SingLine("\[[title]\]")
 	var/list/lines = song_lines[title]
+	var/list/fill = song_fill[title]
 	for(var/i in 1 to length(lines))
 		SLEEP_CHECK_DEATH(line_delay)
 		SendRadioLine(RadioLine(title, i))
+		SingLine(SungLine(lines[i], fill[i]))
 	broadcasting = FALSE
 
 /mob/living/simple_animal/hostile/distortion/advanced/aphonia/proc/RadioListeners()
