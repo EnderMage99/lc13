@@ -67,7 +67,7 @@
 /obj/item/lantern_fragment
 	name = "burnt fragment"
 	desc = "A scorched scrap torn from something bigger. Writing is still visible on it."
-	icon = 'ModularLobotomy/_Lobotomyicons/lantern_logos.dmi'
+	icon = 'ModularLobotomy/_Lobotomyicons/lantern_distortion.dmi'
 	icon_state = null
 	w_class = WEIGHT_CLASS_TINY
 	resistance_flags = FLAMMABLE

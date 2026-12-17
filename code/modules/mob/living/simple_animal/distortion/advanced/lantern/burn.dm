@@ -4,15 +4,18 @@
 	UpdateAtmosphere()
 	if(hidden)
 		return
-	for(var/mob/living/carbon/human/victim in view(burn_range, src))
+	for(var/mob/living/carbon/victim in view(burn_range, src))
 		if(victim.stat == DEAD)
-			continue
-		Burn(victim)
-	GainAwareness()
-	UpdateHunt()
+			Ignite(victim)
+		else if(ishuman(victim))
+			Burn(victim)
+	if(!length(logos))
+		GainAwareness()
+		UpdateHunt()
 	UpdateEyes()
 	SpawnHusks()
 	BurnFragments()
+	TakeLogos()
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/BurnFragments()
 	for(var/obj/item/lantern_fragment/fragment in view(burn_range, src))
@@ -23,13 +26,17 @@
 	var/multiplier = 1
 	if(victim.is_blind() || !is_A_facing_B(victim, src))
 		multiplier = burn_look_away
+	multiplier *= (1 - logo_damage_cut) ** length(logos)
 	victim.deal_damage((burn_white - burn_white_falloff * (distance - 1)) * multiplier, WHITE_DAMAGE, src, attack_type = ATTACK_TYPE_SPECIAL)
-	victim.deal_damage((burn_fire - burn_fire_falloff * (distance - 1)) * multiplier, FIRE, src, attack_type = ATTACK_TYPE_SPECIAL)
+	if(!length(logos))
+		victim.deal_damage((burn_fire - burn_fire_falloff * (distance - 1)) * multiplier, FIRE, src, attack_type = ATTACK_TYPE_SPECIAL)
 	if(victim.stat == DEAD)
 		Ignite(victim)
 
-/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/Ignite(mob/living/carbon/human/victim)
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/Ignite(mob/living/carbon/victim)
 	var/turf/T = get_turf(victim)
+	if(locate(/obj/effect/temp_visual/lantern_burst) in T)
+		return
 	new /obj/effect/temp_visual/lantern_pillar(T)
 	new /obj/effect/temp_visual/lantern_burst(T, victim, src)
 
@@ -48,12 +55,12 @@
 /obj/effect/temp_visual/lantern_burst
 	duration = 3 SECONDS
 	randomdir = FALSE
-	var/mob/living/carbon/human/body
+	var/mob/living/carbon/body
 	var/mob/living/simple_animal/hostile/distortion/advanced/lantern/owner
 	var/burst_delay = 0.8 SECONDS
 	var/burst_range = 10
 
-/obj/effect/temp_visual/lantern_burst/Initialize(mapload, mob/living/carbon/human/dead, mob/living/simple_animal/hostile/distortion/advanced/lantern/lantern)
+/obj/effect/temp_visual/lantern_burst/Initialize(mapload, mob/living/carbon/dead, mob/living/simple_animal/hostile/distortion/advanced/lantern/lantern)
 	. = ..()
 	body = dead
 	owner = lantern

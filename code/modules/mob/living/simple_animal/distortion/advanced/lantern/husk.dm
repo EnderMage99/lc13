@@ -19,11 +19,11 @@
 	del_on_death = FALSE
 	see_in_dark = 7
 	var/mob/living/simple_animal/hostile/distortion/advanced/lantern/owner
-	var/mob/living/carbon/human/body
+	var/mob/living/carbon/body
 	var/light_threshold = 0.3
 	var/light_damage = 40
 
-/mob/living/simple_animal/hostile/lantern_husk/Initialize(mapload, mob/living/simple_animal/hostile/distortion/advanced/lantern/lantern, mob/living/carbon/human/dead)
+/mob/living/simple_animal/hostile/lantern_husk/Initialize(mapload, mob/living/simple_animal/hostile/distortion/advanced/lantern/lantern, mob/living/carbon/dead)
 	. = ..()
 	owner = lantern
 	body = dead
@@ -70,7 +70,6 @@
 
 /mob/living/simple_animal/hostile/lantern_husk/npc
 	desc = "A burnt-out shape hiding from the light. It clutches a scrap of something to its chest."
-	icon = 'ModularLobotomy/_Lobotomyicons/lantern_husk_burn.dmi'
 	icon_state = "lantern_husk_burn_0"
 	icon_living = "lantern_husk_burn_0"
 	damage_coeff = list(RED_DAMAGE = 0, WHITE_DAMAGE = 0, BLACK_DAMAGE = 0, PALE_DAMAGE = 0, BRUTE = 0, FIRE = 0)
@@ -122,7 +121,7 @@
 	story_faction = null
 	return ..()
 
-/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/RaiseHusk(mob/living/carbon/human/body)
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/RaiseHusk(mob/living/carbon/body)
 	Own(new /mob/living/simple_animal/hostile/lantern_husk(get_turf(body), src, body))
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/SpawnHusks()

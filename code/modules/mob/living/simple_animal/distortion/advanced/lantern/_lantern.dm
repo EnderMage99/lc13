@@ -70,6 +70,14 @@
 	var/npc_husk_max = 12
 	var/husk_spawn_cooldown = 0
 	var/husk_spawn_cooldown_time = 6 SECONDS
+	var/list/logos = list()
+	var/take_range = 3
+	var/reflect_time = 2 MINUTES
+	var/reflect_timer
+	var/resistance_step = 0.2
+	var/weakened_range = 1
+	var/logo_damage_cut = 0.75
+	var/undistort_time = 10 SECONDS
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/Initialize(mapload)
 	. = ..()
@@ -126,6 +134,8 @@
 	territory.growth_rate = min(territory_growth_rate, growth_max * sqrt(max(1, territory.Size())))
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/Move(atom/newloc)
+	if(length(logos))
+		return FALSE
 	if(territory && !territory.Contains(newloc))
 		return FALSE
 	return ..()
