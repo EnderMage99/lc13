@@ -20,7 +20,7 @@
 	var/held = length(logos)
 	if(held)
 		burn_range = weakened_range
-		set_light_range(weakened_range)
+		set_light_range(weakened_light_range)
 	else
 		burn_range = initial(burn_range)
 		set_light_range(initial(light_range))

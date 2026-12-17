@@ -41,6 +41,7 @@
 	if(!chase_channel)
 		chase_channel = SSsounds.reserve_sound_channel(src)
 	SEND_SOUND(person, sound(chase_music, volume = chase_volume, channel = chase_channel))
+	person.overlay_fullscreen("lantern_burning", /atom/movable/screen/fullscreen/lantern_burning)
 	chase_timer = addtimer(CALLBACK(src, PROC_REF(BeginChase)), chase_windup, TIMER_STOPPABLE)
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/BeginChase()
@@ -67,6 +68,8 @@
 	SIGNAL_HANDLER
 	UnregisterSignal(source, list(COMSIG_PARENT_QDELETING, COMSIG_MOVABLE_PRE_MOVE, COMSIG_LIVING_DEATH))
 	SEND_SOUND(source, sound(null, channel = chase_channel))
+	var/mob/living/carbon/human/person = source
+	person.clear_fullscreen("lantern_burning")
 	deltimer(chase_timer)
 	chase_timer = null
 	chasing = FALSE
@@ -161,6 +164,19 @@
 	icon = 'ModularLobotomy/_Lobotomyicons/lantern_atmosphere.dmi'
 	icon_state = "lantern_territory"
 	alpha = 0
+
+/atom/movable/screen/fullscreen/lantern_burning
+	icon = 'ModularLobotomy/_Lobotomyicons/lantern_screen.dmi'
+	icon_state = "lantern_burning"
+	layer = UI_DAMAGE_LAYER
+
+/atom/movable/screen/fullscreen/lantern_burning/Initialize(mapload)
+	. = ..()
+	animate(src, alpha = 255, time = 2, loop = -1)
+	animate(alpha = 170, time = 3)
+	animate(alpha = 235, time = 1)
+	animate(alpha = 140, time = 4)
+	animate(alpha = 210, time = 2)
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateAtmosphere()
 	for(var/mob/living/carbon/human/person in GLOB.human_list)

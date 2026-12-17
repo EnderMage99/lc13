@@ -29,6 +29,9 @@
 // Places a /obj/effect/lantern_fog on every turf in the frontier, and marks it as owned.
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/UpdateFog()
 	for(var/turf/T in territory.frontier)
+		var/obj/effect/light_emitter/emitter = locate() in T
+		if(emitter)
+			Smother(emitter)
 		if(locate(/obj/effect/lantern_fog) in T)
 			continue
 		Own(new /obj/effect/lantern_fog(T))

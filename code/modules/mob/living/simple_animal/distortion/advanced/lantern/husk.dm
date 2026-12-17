@@ -75,17 +75,12 @@
 	damage_coeff = list(RED_DAMAGE = 0, WHITE_DAMAGE = 0, BLACK_DAMAGE = 0, PALE_DAMAGE = 0, BRUTE = 0, FIRE = 0)
 	melee_damage_lower = 0
 	melee_damage_upper = 0
-	var/datum/lantern_faction/story_faction
-	var/part
 	var/decay = 0
 	var/decay_max = 100
 	var/decay_rate = 20
 	var/burn_stages = 10
-
-/mob/living/simple_animal/hostile/lantern_husk/npc/Initialize(mapload, mob/living/simple_animal/hostile/distortion/advanced/lantern/lantern, datum/lantern_faction/new_faction, new_part)
-	. = ..(mapload, lantern)
-	story_faction = new_faction
-	part = new_part
+	var/parts_min = 1
+	var/parts_max = 3
 
 /mob/living/simple_animal/hostile/lantern_husk/npc/CanAttack(atom/the_target)
 	return FALSE
@@ -107,19 +102,19 @@
 		Move(darkest, get_dir(T, darkest))
 
 /mob/living/simple_animal/hostile/lantern_husk/npc/proc/Burst()
-	if(story_faction)
-		say(pick(story_faction.lines))
-		var/obj/item/lantern_fragment/fragment = new(get_turf(src), story_faction, part)
-		if(owner)
-			owner.Own(fragment)
-		part = null
+	var/list/waiting = list()
+	if(owner)
+		for(var/datum/lantern_faction/story in owner.factions)
+			if(length(story.queue))
+				waiting += story
+	if(length(waiting))
+		var/datum/lantern_faction/chosen = pick(waiting)
+		say(pick(chosen.lines))
+		for(var/i in 1 to min(rand(parts_min, parts_max), length(chosen.queue)))
+			var/part = pick(chosen.queue)
+			chosen.queue -= part
+			owner.Own(new /obj/item/lantern_fragment(get_turf(src), chosen, part))
 	qdel(src)
-
-/mob/living/simple_animal/hostile/lantern_husk/npc/Destroy()
-	if(story_faction && part)
-		story_faction.queue |= part
-	story_faction = null
-	return ..()
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/RaiseHusk(mob/living/carbon/body)
 	Own(new /mob/living/simple_animal/hostile/lantern_husk(get_turf(body), src, body))
@@ -132,17 +127,8 @@
 		count++
 	if(count >= npc_husk_max)
 		return
-	var/list/waiting = list()
-	for(var/datum/lantern_faction/story in factions)
-		if(length(story.queue))
-			waiting += story
-	if(!length(waiting))
-		return
 	var/turf/T = territory.RandomTurf()
 	if(T.is_blocked_turf(TRUE) || T.get_lumcount() >= awareness_dark)
 		return
-	var/datum/lantern_faction/chosen = pick(waiting)
-	var/part = pick(chosen.queue)
-	chosen.queue -= part
-	Own(new /mob/living/simple_animal/hostile/lantern_husk/npc(T, src, chosen, part))
+	Own(new /mob/living/simple_animal/hostile/lantern_husk/npc(T, src))
 	husk_spawn_cooldown = world.time + husk_spawn_cooldown_time

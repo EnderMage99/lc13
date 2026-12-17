@@ -76,6 +76,7 @@
 	var/reflect_timer
 	var/resistance_step = 0.2
 	var/weakened_range = 1
+	var/weakened_light_range = 2
 	var/logo_damage_cut = 0.75
 	var/undistort_time = 10 SECONDS
 
