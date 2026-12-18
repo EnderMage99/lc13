@@ -19,6 +19,9 @@
 	fixture.update(FALSE)
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/proc/FlickerFixtures()
+	if(world.time < next_flicker)
+		return
+	next_flicker = world.time + flicker_interval
 	for(var/i in 1 to min(flicker_count, length(fixtures)))
 		var/obj/machinery/light/fixture = pick(fixtures)
 		SetFixtureLit(fixture, TRUE)

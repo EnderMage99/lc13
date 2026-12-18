@@ -29,6 +29,7 @@
 	var/datum/dam_coeff/base_resistances
 	var/list/fixtures = list()
 	var/flicker_interval = 10 SECONDS
+	var/next_flicker = 0
 	var/flicker_count = 3
 	var/flicker_time_min = 0.5 SECONDS
 	var/flicker_time_max = 1.5 SECONDS
@@ -41,10 +42,11 @@
 	var/burn_fire = 3
 	var/burn_fire_falloff = 0.45
 	var/burn_look_away = 0.5
+	var/ignite_sound_range = 10
 	var/list/awareness = list()
 	var/awareness_max = 100
 	var/awareness_dark = 0.1
-	var/awareness_gain = 5
+	var/awareness_gain = 10
 	var/awareness_decay = 10
 	var/eye_stages = 6
 	var/mob/living/carbon/human/hunted
@@ -90,8 +92,14 @@
 	LimitGrowth()
 	for(var/faction_type in faction_types)
 		factions += new faction_type
-	addtimer(CALLBACK(src, PROC_REF(FlickerFixtures)), flicker_interval, TIMER_LOOP)
-	addtimer(CALLBACK(src, PROC_REF(Pulse)), pulse_interval, TIMER_LOOP)
+	next_flicker = world.time + flicker_interval
+
+/mob/living/simple_animal/hostile/distortion/advanced/lantern/Life()
+	. = ..()
+	if(!. || !territory)
+		return
+	Pulse()
+	FlickerFixtures()
 
 /mob/living/simple_animal/hostile/distortion/advanced/lantern/Teardown()
 	RelightLamps()

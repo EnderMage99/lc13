@@ -15,13 +15,13 @@
 	attack_verb_simple = "claw"
 	attack_sound = 'sound/weapons/slash.ogg'
 	stat_attack = HARD_CRIT
-	move_to_delay = 4
 	del_on_death = FALSE
 	see_in_dark = 7
 	var/mob/living/simple_animal/hostile/distortion/advanced/lantern/owner
 	var/mob/living/carbon/body
 	var/light_threshold = 0.3
 	var/light_damage = 40
+	var/list/burn_states = list("lantern_husk", "lantern_husk_burn_2", "lantern_husk_burn_5", "lantern_husk_burn_7")
 
 /mob/living/simple_animal/hostile/lantern_husk/Initialize(mapload, mob/living/simple_animal/hostile/distortion/advanced/lantern/lantern, mob/living/carbon/dead)
 	. = ..()
@@ -50,6 +50,16 @@
 /mob/living/simple_animal/hostile/lantern_husk/proc/InLight(turf/T)
 	deal_damage(light_damage, FIRE, src, attack_type = ATTACK_TYPE_SPECIAL)
 
+/mob/living/simple_animal/hostile/lantern_husk/updatehealth()
+	. = ..()
+	UpdateBurn()
+
+/mob/living/simple_animal/hostile/lantern_husk/proc/UpdateBurn()
+	var/stage = clamp(round((1 - health / maxHealth) * length(burn_states)) + 1, 1, length(burn_states))
+	icon_living = burn_states[stage]
+	if(stat != DEAD)
+		icon_state = icon_living
+
 /mob/living/simple_animal/hostile/lantern_husk/proc/ReleaseBody()
 	if(QDELETED(body))
 		body = null
@@ -70,15 +80,12 @@
 
 /mob/living/simple_animal/hostile/lantern_husk/npc
 	desc = "A burnt-out shape hiding from the light. It clutches a scrap of something to its chest."
-	icon_state = "lantern_husk_burn_0"
-	icon_living = "lantern_husk_burn_0"
 	damage_coeff = list(RED_DAMAGE = 0, WHITE_DAMAGE = 0, BLACK_DAMAGE = 0, PALE_DAMAGE = 0, BRUTE = 0, FIRE = 0)
 	melee_damage_lower = 0
 	melee_damage_upper = 0
 	var/decay = 0
 	var/decay_max = 100
-	var/decay_rate = 20
-	var/burn_stages = 10
+	var/decay_rate = 25
 	var/parts_min = 1
 	var/parts_max = 3
 
@@ -86,10 +93,9 @@
 	return FALSE
 
 /mob/living/simple_animal/hostile/lantern_husk/npc/InLight(turf/T)
-	decay += decay_rate * T.get_lumcount()
+	decay += decay_rate
 	playsound(src, 'sound/effects/burn.ogg', 50, TRUE)
-	icon_living = "lantern_husk_burn_[min(burn_stages, round(decay / decay_max * burn_stages))]"
-	icon_state = icon_living
+	UpdateBurn()
 	if(decay >= decay_max)
 		Burst()
 		return
@@ -100,6 +106,11 @@
 			darkest = near
 	if(darkest != T)
 		Move(darkest, get_dir(T, darkest))
+
+/mob/living/simple_animal/hostile/lantern_husk/npc/UpdateBurn()
+	var/stage = clamp(round(decay / decay_max * length(burn_states)) + 1, 1, length(burn_states))
+	icon_living = burn_states[stage]
+	icon_state = icon_living
 
 /mob/living/simple_animal/hostile/lantern_husk/npc/proc/Burst()
 	var/list/waiting = list()
