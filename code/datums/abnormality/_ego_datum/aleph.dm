@@ -277,3 +277,12 @@
 	item_path = /obj/item/ego_weapon/perversion
 	cost = 100
 	ego_tags = list(EGO_TAG_RANKBUMP, EGO_TAG_MOBILITY, EGO_TAG_COMBO, EGO_TAG_AOE_RADIAL, EGO_TAG_AOE_PIERCING)
+
+// Geseundae - Shadow-vested Bladesinger
+/datum/ego_datum/weapon/bladesinger
+	item_path = /obj/item/ego_weapon/bladesinger
+	cost = 100
+
+/datum/ego_datum/armor/bladesinger
+	item_path = /obj/item/clothing/suit/armor/ego_gear/aleph/bladesinger
+	cost = 100

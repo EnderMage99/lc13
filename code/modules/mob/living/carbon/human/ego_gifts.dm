@@ -1490,6 +1490,12 @@
 	justice_bonus = 5
 	slot = NECKWEAR
 
+/datum/ego_gifts/geseundae
+	name = "Geseundae"
+	desc = "A single glowing eye."
+	icon_state = "geseundae_eye"
+	slot = EYE
+
 /**
  * Event EGO Gifts
  */

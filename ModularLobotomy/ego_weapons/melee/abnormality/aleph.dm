@@ -3780,6 +3780,14 @@
 	icon_state = "weaken"
 	desc = "You're nothing."
 
+/obj/item/ego_weapon/bladesinger
+	name = "Shadow-vested Bladesinger \[着影揮刀\]"
+	desc = "Awash in the yearning moonlight, I hew your throat and claim the breath that remains!"
+	icon_state = "bladesinger"
+	inhand_icon_state = "bladesinger"
+	force = 80
+	damtype = PALE_DAMAGE
+
 #undef STATUS_EFFECT_GAZE
 #undef STATUS_EFFECT_CONTEMPT
 #undef COLOR_PERVERSION_LANCE

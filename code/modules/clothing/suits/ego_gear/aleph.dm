@@ -494,3 +494,23 @@ Any attempt to code risk class armor will result in a 10 day Github ban.*/
 							JUSTICE_ATTRIBUTE = 80
 							)
 
+/obj/item/clothing/suit/armor/ego_gear/aleph/bladesinger
+	name = "Shadow-vested Bladesinger \[着影揮刀\]"
+	desc = "The shadowed hands... ripple toward me."
+	icon_state = "bladesinger"
+	armor = list(RED_DAMAGE = 20, WHITE_DAMAGE = 20, BLACK_DAMAGE = 20, PALE_DAMAGE = 10) // 70
+	slowdown = -0.4
+	hat = /obj/item/clothing/head/ego_hat/bladesinger
+	attribute_requirements = list(
+							FORTITUDE_ATTRIBUTE = 80,
+							PRUDENCE_ATTRIBUTE = 80,
+							TEMPERANCE_ATTRIBUTE = 80,
+							JUSTICE_ATTRIBUTE = 100
+							)
+
+
+/obj/item/clothing/head/ego_hat/bladesinger
+	name = "Shadow-vested Bladesinger \[着影揮刀\]"
+	desc = "Not one handspan ahead... does this darkness yield..."
+	icon_state = "bladesinger"
+
