@@ -3787,6 +3787,135 @@
 	inhand_icon_state = "bladesinger"
 	force = 80
 	damtype = PALE_DAMAGE
+	swingstyle = WEAPONSWING_LARGESWEEP
+	special = "Use this weapon in hand to enter Resentment. It grants movement speed and slowly drains your SP. On hit while not in Resentment, heal SP. \
+		While wearing the matching outfit, your hits also heal you for 25% of the damage dealt. \
+		In Resentment, every 100 damage you deal adds 1% damage until it ends."
+	attribute_requirements = list(
+							FORTITUDE_ATTRIBUTE = 80,
+							PRUDENCE_ATTRIBUTE = 100,
+							TEMPERANCE_ATTRIBUTE = 80,
+							JUSTICE_ATTRIBUTE = 100
+							)
+	/// Whether the Resentment state is on
+	var/resentment = FALSE
+	/// The wielder while Resentment is on, so the state can be undone from the timer
+	var/mob/living/carbon/human/resentment_user
+	/// Timer that drains SP while Resentment is on
+	var/resentment_timer
+	/// How often Resentment drains SP, and how much each time
+	var/resentment_tick = 2 SECONDS
+	var/resentment_sanity_cost = 10
+	/// Fraction of the damage dealt that heals the wielder when the outfit is worn
+	var/resentment_heal_ratio = 0.25
+	/// SP needed above this to start Resentment, and the SP floor it ends at
+	var/resentment_start_sanity = 30
+	var/resentment_sanity_floor = 10
+	/// SP restored when a hit kills a target during Resentment
+	var/resentment_kill_sanity = 30
+	/// SP restored per hit on a living target while Resentment is off
+	var/hit_sanity_heal = 5
+	/// Damage multiplier gained per point of damage dealt during Resentment (1% per 100 damage)
+	var/resentment_damage_bonus = 0.0001
+
+/obj/item/ego_weapon/bladesinger/attack_self(mob/living/carbon/human/user)
+	. = ..()
+	if(!CanUseEgo(user))
+		return
+	if(resentment)
+		EndResentment(user)
+		return
+	if(user.sanityhealth <= resentment_start_sanity)
+		to_chat(user, span_warning("You are too drained to give in to Resentment."))
+		return
+	StartResentment(user)
+
+/obj/item/ego_weapon/bladesinger/dropped(mob/user)
+	. = ..()
+	if(resentment)
+		EndResentment(user)
+
+/obj/item/ego_weapon/bladesinger/attack(mob/living/target, mob/living/carbon/human/user)
+	if(!CanUseEgo(user))
+		return
+	var/heal_amount = 0
+	if(resentment && WearingBladesingerOutfit(user) && target.stat != DEAD && !(target.status_flags & GODMODE))
+		var/justice_mod = 1 + (get_modified_attribute_level(user, JUSTICE_ATTRIBUTE) / 100)
+		heal_amount = force * justice_mod * force_multiplier * resentment_heal_ratio
+		if(isanimal(target))
+			var/mob/living/simple_animal/animal_target = target
+			heal_amount *= animal_target.damage_coeff.getCoeff(damtype)
+	var/was_alive = target.stat != DEAD
+	var/valid_target = was_alive && !(target.status_flags & GODMODE)
+	var/target_health = target.health
+	. = ..()
+	if(resentment)
+		force_multiplier += max(target_health - max(target.health, 0), 0) * resentment_damage_bonus
+	if(heal_amount > 0)
+		user.adjustBruteLoss(-heal_amount)
+	if(!resentment && valid_target)
+		user.adjustSanityLoss(-hit_sanity_heal)
+	if(resentment && was_alive && (QDELETED(target) || target.stat == DEAD))
+		user.adjustSanityLoss(-resentment_kill_sanity)
+
+/obj/item/ego_weapon/bladesinger/proc/WearingBladesingerOutfit(mob/living/carbon/human/user)
+	return istype(user.get_item_by_slot(ITEM_SLOT_OCLOTHING), /obj/item/clothing/suit/armor/ego_gear/aleph/bladesinger)
+
+/obj/item/ego_weapon/bladesinger/proc/StartResentment(mob/living/carbon/human/user)
+	resentment = TRUE
+	resentment_user = user
+	user.add_movespeed_modifier(/datum/movespeed_modifier/bladesinger_resentment)
+	RegisterSignal(user, COMSIG_MOVABLE_MOVED, PROC_REF(ResentmentAfterimage))
+	icon_state = "bladesinger_flame"
+	inhand_icon_state = "bladesinger_flame"
+	SetOutfitFlames(user, "bladesinger_flame")
+	user.update_inv_hands()
+	to_chat(user, span_userdanger("Resentment wells up, and the shadows catch fire."))
+	resentment_timer = addtimer(CALLBACK(src, PROC_REF(ResentmentTick)), resentment_tick, TIMER_STOPPABLE | TIMER_LOOP)
+
+/obj/item/ego_weapon/bladesinger/proc/EndResentment(mob/living/carbon/human/user)
+	resentment = FALSE
+	resentment_user = null
+	deltimer(resentment_timer)
+	resentment_timer = null
+	force_multiplier = initial(force_multiplier)
+	user.remove_movespeed_modifier(/datum/movespeed_modifier/bladesinger_resentment)
+	UnregisterSignal(user, COMSIG_MOVABLE_MOVED)
+	icon_state = "bladesinger"
+	inhand_icon_state = "bladesinger"
+	SetOutfitFlames(user, null)
+	user.update_inv_hands()
+	to_chat(user, span_notice("The flames die down."))
+
+/obj/item/ego_weapon/bladesinger/proc/ResentmentTick()
+	if(resentment_user.stat == DEAD)
+		EndResentment(resentment_user)
+		return
+	var/spare_sanity = resentment_user.sanityhealth - resentment_sanity_floor
+	if(spare_sanity < resentment_sanity_cost)
+		if(spare_sanity > 0)
+			resentment_user.adjustSanityLoss(spare_sanity)
+		EndResentment(resentment_user)
+		return
+	resentment_user.adjustSanityLoss(resentment_sanity_cost) // Upkeep cost: it should bypass armor, so not deal_damage
+
+/obj/item/ego_weapon/bladesinger/proc/ResentmentAfterimage(datum/source, atom/old_loc, dir, forced)
+	SIGNAL_HANDLER
+	if(!isturf(old_loc))
+		return
+	var/obj/effect/temp_visual/decoy/afterimage = new(old_loc, resentment_user)
+	afterimage.alpha = 160
+	animate(afterimage, alpha = 0, time = 5)
+
+/obj/item/ego_weapon/bladesinger/proc/SetOutfitFlames(mob/living/carbon/human/user, flame_state)
+	if(!WearingBladesingerOutfit(user))
+		return
+	var/obj/item/clothing/suit/outfit = user.get_item_by_slot(ITEM_SLOT_OCLOTHING)
+	outfit.worn_icon_state = flame_state
+	user.update_inv_wear_suit()
+
+/datum/movespeed_modifier/bladesinger_resentment
+	multiplicative_slowdown = -0.3
 
 #undef STATUS_EFFECT_GAZE
 #undef STATUS_EFFECT_CONTEMPT
