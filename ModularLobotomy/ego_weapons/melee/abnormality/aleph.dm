@@ -3789,8 +3789,7 @@
 	damtype = PALE_DAMAGE
 	swingstyle = WEAPONSWING_LARGESWEEP
 	special = "Use this weapon in hand to enter Resentment. It grants movement speed and slowly drains your SP. On hit while not in Resentment, heal SP. \
-		While wearing the matching outfit, your hits also heal you for 25% of the damage dealt. \
-		In Resentment, every 100 damage you deal adds 1% damage until it ends."
+		While wearing the matching outfit, your hits also heal you for 25% of the damage dealt."
 	attribute_requirements = list(
 							FORTITUDE_ATTRIBUTE = 80,
 							PRUDENCE_ATTRIBUTE = 100,
@@ -3815,8 +3814,6 @@
 	var/resentment_kill_sanity = 30
 	/// SP restored per hit on a living target while Resentment is off
 	var/hit_sanity_heal = 5
-	/// Damage multiplier gained per point of damage dealt during Resentment (1% per 100 damage)
-	var/resentment_damage_bonus = 0.0001
 
 /obj/item/ego_weapon/bladesinger/attack_self(mob/living/carbon/human/user)
 	. = ..()
@@ -3847,10 +3844,7 @@
 			heal_amount *= animal_target.damage_coeff.getCoeff(damtype)
 	var/was_alive = target.stat != DEAD
 	var/valid_target = was_alive && !(target.status_flags & GODMODE)
-	var/target_health = target.health
 	. = ..()
-	if(resentment)
-		force_multiplier += max(target_health - max(target.health, 0), 0) * resentment_damage_bonus
 	if(heal_amount > 0)
 		user.adjustBruteLoss(-heal_amount)
 	if(!resentment && valid_target)
@@ -3878,7 +3872,6 @@
 	resentment_user = null
 	deltimer(resentment_timer)
 	resentment_timer = null
-	force_multiplier = initial(force_multiplier)
 	user.remove_movespeed_modifier(/datum/movespeed_modifier/bladesinger_resentment)
 	UnregisterSignal(user, COMSIG_MOVABLE_MOVED)
 	icon_state = "bladesinger"
