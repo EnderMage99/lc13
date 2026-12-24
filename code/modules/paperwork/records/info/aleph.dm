@@ -282,3 +282,19 @@
 		"DANGER: Do not linger around mentally unstable employees who have been enthralled by the abnormality.")
 	abno_breach_damage_type = "Black/White"
 	abno_breach_damage_count = "High to Extreme" // A high cultist amount breach can reach upwards to 200+ damage per pulse.
+
+// Geseundae
+/obj/item/paper/fluff/info/aleph/geseundae
+	abno_type = /mob/living/simple_animal/hostile/abnormality/geseundae
+	abno_code = "O-05-61"
+	abno_info = list(
+		"When an Agent with Justice Level 3 or lower started their work, they were beheaded, and the Qliphoth Counter lowered by 1.",
+		"Every 10 minutes, and whenever an employee died, 1 to 3 shadow hands rose from the abnormality and crept along open floor towards the work console of another abnormality.",
+		"A hand that reached the console forced that abnormality's Qliphoth Counter to lower by 1, and then withdrew along its own path. When the hand did this, the Qliphoth Counter of O-05-61 lowered by 1.",
+		"A hand backed away 7 steps whenever an employee stood in its way. A hand that was pushed all the way back to the abnormality vanished.",
+		"When a Crimson Dawn clown lowered the Qliphoth Counter, it was cut down by a blade of shadow and the Qliphoth Counter was restored.",
+		"When breached, O-05-61 often also hid itself and circled its target, leaving afterimages, before dashing through them from a random direction. Employees who were facing the abnormality when it struck could parry the dash and push it back. Employees who were not, or who were lying down, were cut.",
+		"The abnormality healed itself by the amount of damage it dealt. It was fragile compared to other abnormalities of its class.",
+		"If 8 or more of the circling dashes were parried, the abnormality was left stunned.")
+	abno_breach_damage_type = "Pale"
+	abno_breach_damage_count = "High"
